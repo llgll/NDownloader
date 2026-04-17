@@ -1,0 +1,28 @@
+{
+  "name": "ndownloader-server",
+  "version": "1.0.0",
+  "description": "NDownloader 后端服务",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon index.js",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "axios": "^1.15.0",
+    "cors": "^2.8.6",
+    "express": "^4.22.1",
+    "fs-extra": "^11.3.4",
+    "http-proxy-agent": "^7.0.2",
+    "https-proxy-agent": "^9.0.0",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^3.0.3",
+    "socks-proxy-agent": "^8.0.5",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

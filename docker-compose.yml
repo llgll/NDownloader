@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  ndownloader:
+    build: .
+    container_name: ndownloader
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      # 下载文件存储目录（映射到NAS本地目录）
+      - ./downloads:/downloads
+      # 配置和数据持久化
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DOWNLOAD_DIR=/downloads
+      - DATA_DIR=/app/data
+      - DEFAULT_THREADS=8
+      - DEFAULT_SPEED_LIMIT=0
+    networks:
+      - ndownloader-network
+
+networks:
+  ndownloader-network:
+    driver: bridge

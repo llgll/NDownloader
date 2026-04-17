@@ -1,0 +1,293 @@
+/* ========================================
+   NDownloader 公共样式类
+   ======================================== */
+
+/* ------------------ 布局 ------------------ */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.gap-xs {
+  gap: var(--spacing-xs);
+}
+
+.gap-sm {
+  gap: var(--spacing-sm);
+}
+
+.gap-md {
+  gap: var(--spacing-md);
+}
+
+.gap-lg {
+  gap: var(--spacing-lg);
+}
+
+/* ------------------ 页面布局 ------------------ */
+.page-wrapper {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content-area {
+  flex: 1;
+  overflow: auto;
+  background: var(--color-white);
+  /* border-top-left-radius: var(--spacing-lg);
+  border-top-right-radius: var(--spacing-lg); */
+  /* padding: var(--spacing-lg); */
+  /* padding-top: var(--spacing-sm); */
+ }
+
+/* ------------------ 工具栏 ------------------ */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sml) var(--spacing-md);
+  background: var(--toolbar-bg);
+  /* border-bottom: 1px solid var(--toolbar-border); */
+  flex-shrink: 0;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* ------------------ 状态栏 ------------------ */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--statusbar-padding);
+  background: var(--toolbar-bg);
+  border-top: 1px solid var(--toolbar-border);
+  font-size: var(--font-size-sm);
+  color: var(--toolbar-text);
+  flex-shrink: 0;
+}
+
+.status-bar-left,
+.status-bar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* ------------------ 表格 ------------------ */
+.table-wrapper {
+  height: 100%;
+  overflow: auto;
+  border-top-left-radius: var(--spacing-md);
+  border-top-right-radius: var(--spacing-md);
+  /* padding: var(--spacing-md); */
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-md);
+}
+
+.data-table thead {
+  background: var(--color-white);
+}
+
+.data-table th {
+  padding: var(--table-header-padding);
+  text-align: left;
+  font-weight: 500;
+  color: var(--content-text);
+  /* border-bottom: 1px solid var(--table-border); */
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: var(--table-cell-padding);
+  /* border-bottom: 1px solid var(--table-border-light); */
+  vertical-align: middle;
+}
+
+.data-table tbody tr {
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.data-table tbody tr:hover {
+  background: var(--table-row-hover);
+}
+
+.data-table tbody tr.selected {
+  background: var(--table-row-selected);
+}
+
+/* ------------------ 空状态 ------------------ */
+.empty-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-content {
+  text-align: center;
+  color: var(--content-text-muted);
+}
+
+.empty-text {
+  margin-top: var(--spacing-md);
+  font-size: var(--font-size-lg);
+}
+
+/* ------------------ 进度条 ------------------ */
+.progress-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--table-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-sm);
+  transition: width var(--transition-slow);
+}
+
+.progress-fill.waiting { background: var(--color-info); }
+.progress-fill.downloading { background: var(--color-primary); }
+.progress-fill.paused { background: var(--color-warning); }
+.progress-fill.completed { background: var(--color-success); }
+.progress-fill.failed { background: var(--color-error); }
+
+/* ------------------ 文字工具类 ------------------ */
+.text-primary { color: var(--content-text); }
+.text-secondary { color: var(--content-text-secondary); }
+.text-muted { color: var(--content-text-muted); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-error { color: var(--color-error); }
+.text-primary-blue { color: var(--color-primary); }
+
+.text-xs { font-size: var(--font-size-xs); }
+.text-sm { font-size: var(--font-size-sm); }
+.text-md { font-size: var(--font-size-md); }
+.text-lg { font-size: var(--font-size-lg); }
+
+.text-nowrap { white-space: nowrap; }
+.text-ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.font-mono {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+/* ------------------ 间距工具类 ------------------ */
+.p-xs { padding: var(--spacing-xs); }
+.p-sm { padding: var(--spacing-sm); }
+.p-md { padding: var(--spacing-md); }
+.p-lg { padding: var(--spacing-lg); }
+.p-xl { padding: var(--spacing-xl); }
+
+.m-xs { margin: var(--spacing-xs); }
+.m-sm { margin: var(--spacing-sm); }
+.m-md { margin: var(--spacing-md); }
+.m-lg { margin: var(--spacing-lg); }
+
+/* ------------------ 状态标签 ------------------ */
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.status-badge.waiting {
+  background: var(--color-info-light);
+  color: var(--color-info);
+}
+
+.status-badge.downloading {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.status-badge.paused {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.status-badge.completed {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.status-badge.failed {
+  background: var(--color-error-light);
+  color: var(--color-error);
+}
+
+/* ------------------ 日志级别标签 ------------------ */
+.level-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.level-badge.info {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.level-badge.success {
+  background: var(--color-success-light);
+  color: #388e3c;
+}
+
+.level-badge.warn {
+  background: var(--color-warning-light);
+  color: #f57c00;
+}
+
+.level-badge.error {
+  background: var(--color-error-light);
+  color: #d32f2f;
+}

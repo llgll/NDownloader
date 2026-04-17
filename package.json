@@ -1,0 +1,34 @@
+{
+  "name": "ndownloader",
+  "version": "1.0.0",
+  "description": "NAS专属HTTP/HTTPS直链网页下载工具，纯自研Node内核",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "docker:build": "docker build -t ndownloader .",
+    "docker:run": "docker run -d -p 3000:3000 -v $(pwd)/downloads:/downloads -v $(pwd)/data:/app/data --name ndownloader ndownloader"
+  },
+  "keywords": [
+    "nas",
+    "downloader",
+    "http",
+    "https",
+    "multi-thread",
+    "resume",
+    "vue3",
+    "express"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

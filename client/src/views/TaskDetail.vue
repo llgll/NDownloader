@@ -1,0 +1,835 @@
+<template>
+  <div class="task-detail-page">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <n-button quaternary @click="goBack">
+        <template #icon>
+          <n-icon><ArrowBackOutline /></n-icon>
+        </template>
+        返回
+      </n-button>
+      <h2 class="page-title">任务详情</h2>
+      <div class="header-actions">
+        <n-button
+          v-if="task && (task.status === 'paused' || task.status === 'failed')"
+          type="primary"
+          size="small"
+          @click="handleResume"
+        >
+          <template #icon>
+            <n-icon><PlayOutline /></n-icon>
+          </template>
+          继续
+        </n-button>
+        <n-button
+          v-if="task && task.status === 'downloading'"
+          type="warning"
+          size="small"
+          @click="handlePause"
+        >
+          <template #icon>
+            <n-icon><PauseOutline /></n-icon>
+          </template>
+          暂停
+        </n-button>
+        <n-button
+          v-if="task && (task.status === 'completed' || task.status === 'failed')"
+          type="primary"
+          size="small"
+          @click="handleRestart"
+        >
+          <template #icon>
+            <n-icon><RefreshOutline /></n-icon>
+          </template>
+          重新开始
+        </n-button>
+        <n-button
+          type="error"
+          size="small"
+          @click="handleDelete"
+        >
+          <template #icon>
+            <n-icon><TrashOutline /></n-icon>
+          </template>
+          删除
+        </n-button>
+      </div>
+    </div>
+
+    <!-- 加载状态 -->
+    <div v-if="loading" class="loading-state">
+      <n-spin size="large" />
+      <p>加载中...</p>
+    </div>
+
+    <!-- 错误状态 -->
+    <div v-else-if="error" class="error-state">
+      <n-icon size="48" depth="3" color="#ff4d4f">
+        <AlertCircleOutline />
+      </n-icon>
+      <p>{{ error }}</p>
+      <n-button @click="fetchTaskDetail">重试</n-button>
+    </div>
+
+    <!-- 任务详情内容 -->
+    <template v-else-if="task">
+      <div class="detail-content">
+        <!-- 基本信息卡片 -->
+        <div class="detail-card">
+          <div class="card-header">
+            <n-icon size="20" :style="{ color: getStatusColor(task.status) }">
+              <DocumentOutline />
+            </n-icon>
+            <span class="card-title">基本信息</span>
+            <n-tag :type="getStatusType(task.status)" size="small">
+              {{ getStatusText(task.status) }}
+            </n-tag>
+          </div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">文件名</span>
+              <span class="info-value filename" :title="task.filename">{{ task.filename }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">下载地址</span>
+              <span class="info-value url" :title="task.url">{{ task.url }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">保存路径</span>
+              <span class="info-value path" :title="task.savePath">{{ task.savePath }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">任务ID</span>
+              <span class="info-value task-id">{{ task.id }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">创建时间</span>
+              <span class="info-value">{{ formatTime(task.createdAt) }}</span>
+            </div>
+            <div class="info-row" v-if="task.completedAt">
+              <span class="info-label">完成时间</span>
+              <span class="info-value">{{ formatTime(task.completedAt) }}</span>
+            </div>
+            <div class="info-row" v-if="task.error">
+              <span class="info-label">错误信息</span>
+              <span class="info-value error">{{ task.error }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下载进度卡片 -->
+        <div class="detail-card">
+          <div class="card-header">
+            <n-icon size="20" color="#1890ff">
+              <TrendingUpOutline />
+            </n-icon>
+            <span class="card-title">下载进度</span>
+          </div>
+          <div class="card-body">
+            <!-- 总进度 -->
+            <div class="total-progress-section">
+              <div class="progress-header">
+                <span class="progress-percent">{{ task.progress.toFixed(1) }}%</span>
+                <span class="progress-size">{{ formatSize(task.downloadedSize) }} / {{ formatSize(task.totalSize) }}</span>
+              </div>
+              <div class="progress-bar-wrapper">
+                <!-- 分片化进度条 -->
+                <div v-if="task.chunks && task.chunks.length > 0" class="progress-bar-chunks">
+                  <div
+                    v-for="(chunk, index) in task.chunks"
+                    :key="index"
+                    class="progress-chunk-segment"
+                    :style="{ width: ((chunk.end - chunk.start + 1) / task.totalSize * 100) + '%' }"
+                  >
+                    <div
+                      class="progress-chunk-fill"
+                      :style="{ width: calculateChunkProgress(chunk) + '%' }"
+                      :class="{
+                        completed: calculateChunkProgress(chunk) >= 100,
+                        downloading: chunk.status === 'downloading' && calculateChunkProgress(chunk) < 100
+                      }"
+                    ></div>
+                  </div>
+                </div>
+                <!-- 普通进度条（无分片时） -->
+                <div v-else class="progress-bar-bg">
+                  <div
+                    class="progress-bar-fill"
+                    :style="{ width: task.progress + '%' }"
+                    :class="task.status"
+                  ></div>
+                </div>
+              </div>
+              <div class="progress-stats">
+                <div class="stat-item">
+                  <span class="stat-label">下载速度</span>
+                  <span class="stat-value">{{ task.status === 'downloading' ? formatSpeed(task.speed) : '-' }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">线程数</span>
+                  <span class="stat-value">{{ task.threads }}</span>
+                </div>
+                <div class="stat-item" v-if="task.status === 'downloading' && task.speed > 0">
+                  <span class="stat-label">预计剩余</span>
+                  <span class="stat-value">{{ formatTimeRemaining((task.totalSize - task.downloadedSize) / task.speed) }}</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 分片详情卡片 -->
+        <div v-if="task.chunks && task.chunks.length > 0" class="detail-card">
+          <div class="card-header">
+            <n-icon size="20" color="#52c41a">
+              <LayersOutline />
+            </n-icon>
+            <span class="card-title">分片详情</span>
+          </div>
+          <div class="card-body">
+            <div class="chunks-list">
+              <div
+                v-for="(chunk, index) in task.chunks"
+                :key="index"
+                class="chunk-item"
+              >
+                <div class="chunk-info">
+                  <span class="chunk-name">分片 {{ index + 1 }} ({{ formatSize(chunk.downloaded) }} / {{ formatSize(chunk.end - chunk.start + 1) }})</span>
+                  <span class="chunk-status" :class="chunk.status">{{ getChunkStatusText(chunk.status) }} ({{ calculateChunkProgress(chunk).toFixed(1) }}%)</span>
+                </div>
+                <div class="chunk-progress-bar">
+                  <div
+                    class="chunk-progress-fill"
+                    :style="{ width: calculateChunkProgress(chunk) + '%' }"
+                    :class="{
+                      completed: calculateChunkProgress(chunk) >= 100,
+                      downloading: chunk.status === 'downloading' && calculateChunkProgress(chunk) < 100
+                    }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useMessage } from 'naive-ui'
+import {
+  ArrowBackOutline,
+  DocumentOutline,
+  TrendingUpOutline,
+  LayersOutline,
+  PlayOutline,
+  PauseOutline,
+  RefreshOutline,
+  TrashOutline,
+  AlertCircleOutline
+} from '@vicons/ionicons5'
+import { useTasksStore } from '../stores/tasks'
+import { getTaskDetail } from '../api/tasks'
+
+const route = useRoute()
+const router = useRouter()
+const message = useMessage()
+const tasksStore = useTasksStore()
+
+const task = ref(null)
+const loading = ref(true)
+const error = ref(null)
+const sseConnection = ref(null)
+
+// 获取任务详情
+const fetchTaskDetail = async () => {
+  const taskId = route.params.id
+  if (!taskId) {
+    error.value = '任务ID不能为空'
+    loading.value = false
+    return
+  }
+
+  loading.value = true
+  error.value = null
+
+  try {
+    const res = await getTaskDetail(taskId)
+    if (res.data) {
+      task.value = res.data
+      // 如果任务正在下载，建立SSE连接
+      if (task.value.status === 'downloading' || task.value.status === 'waiting' || task.value.status === 'paused') {
+        connectSSE(taskId)
+      }
+    } else {
+      error.value = '任务不存在'
+    }
+  } catch (err) {
+    error.value = err.message || '获取任务详情失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+// 建立SSE连接获取实时进度
+const connectSSE = (taskId) => {
+  if (sseConnection.value) {
+    sseConnection.value.close()
+  }
+
+  const eventSource = new EventSource(`/api/tasks/${taskId}/progress`)
+
+  eventSource.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data)
+      if (task.value) {
+        task.value.progress = data.progress
+        task.value.speed = data.speed
+        task.value.downloadedSize = data.downloadedSize
+        task.value.status = data.status
+        if (data.chunks) {
+          task.value.chunks = data.chunks
+        }
+      }
+    } catch (err) {
+      console.error('解析SSE数据失败:', err)
+    }
+  }
+
+  eventSource.onerror = (err) => {
+    console.error('SSE连接错误:', err)
+    eventSource.close()
+  }
+
+  sseConnection.value = eventSource
+}
+
+// 返回上一页
+const goBack = () => {
+  router.back()
+}
+
+// 继续任务
+const handleResume = async () => {
+  try {
+    await tasksStore.resume(task.value.id)
+    message.success('任务已开始')
+    fetchTaskDetail()
+  } catch (err) {
+    message.error('操作失败: ' + err.message)
+  }
+}
+
+// 暂停任务
+const handlePause = async () => {
+  try {
+    await tasksStore.pause(task.value.id)
+    message.success('任务已暂停')
+    fetchTaskDetail()
+  } catch (err) {
+    message.error('操作失败: ' + err.message)
+  }
+}
+
+// 重新开始任务
+const handleRestart = async () => {
+  try {
+    await tasksStore.remove(task.value.id, false)
+    await tasksStore.addTask({
+      url: task.value.url,
+      filename: task.value.filename,
+      savePath: task.value.savePath,
+      fileInfo: {
+        filename: task.value.filename,
+        totalSize: task.value.totalSize,
+        supportsRange: true
+      }
+    })
+    message.success('任务已重新开始')
+    router.push('/tasks')
+  } catch (err) {
+    message.error('操作失败: ' + err.message)
+  }
+}
+
+// 删除任务
+const handleDelete = async () => {
+  try {
+    await tasksStore.remove(task.value.id, false)
+    message.success('任务已删除')
+    router.push('/tasks')
+  } catch (err) {
+    message.error('删除失败: ' + err.message)
+  }
+}
+
+// 计算分片进度（实时根据下载量计算）
+const calculateChunkProgress = (chunk) => {
+  if (!chunk) return 0
+  const chunkSize = chunk.end - chunk.start + 1
+  if (!chunkSize || chunkSize <= 0) return 0
+  const downloaded = chunk.downloaded || 0
+  return Math.min(100, (downloaded / chunkSize) * 100)
+}
+
+// 格式化文件大小
+const formatSize = (bytes) => {
+  if (!bytes || bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+// 格式化速度
+const formatSpeed = (bytesPerSecond) => {
+  if (!bytesPerSecond || bytesPerSecond === 0) return '0 B/s'
+  return formatSize(bytesPerSecond) + '/s'
+}
+
+// 格式化时间
+const formatTime = (isoString) => {
+  if (!isoString) return '-'
+  const date = new Date(isoString)
+  return date.toLocaleString('zh-CN')
+}
+
+// 格式化剩余时间
+const formatTimeRemaining = (seconds) => {
+  if (!seconds || seconds < 0) return '-'
+  if (seconds < 60) return Math.ceil(seconds) + ' 秒'
+  if (seconds < 3600) return Math.ceil(seconds / 60) + ' 分钟'
+  if (seconds < 86400) return Math.ceil(seconds / 3600) + ' 小时'
+  return Math.ceil(seconds / 86400) + ' 天'
+}
+
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const colors = {
+    waiting: '#1890ff',
+    downloading: '#1890ff',
+    paused: '#faad14',
+    completed: '#52c41a',
+    failed: '#ff4d4f'
+  }
+  return colors[status] || '#1890ff'
+}
+
+// 获取状态文本
+const getStatusText = (status) => {
+  const texts = {
+    waiting: '等待中',
+    downloading: '下载中',
+    paused: '已暂停',
+    completed: '已完成',
+    failed: '失败'
+  }
+  return texts[status] || status
+}
+
+// 获取状态类型
+const getStatusType = (status) => {
+  const types = {
+    waiting: 'info',
+    downloading: 'primary',
+    paused: 'warning',
+    completed: 'success',
+    failed: 'error'
+  }
+  return types[status] || 'default'
+}
+
+// 获取分片状态文本
+const getChunkStatusText = (status) => {
+  const texts = {
+    pending: '等待中',
+    downloading: '下载中',
+    completed: '已完成',
+    failed: '失败'
+  }
+  return texts[status] || status
+}
+
+onMounted(() => {
+  fetchTaskDetail()
+})
+
+onUnmounted(() => {
+  if (sseConnection.value) {
+    sseConnection.value.close()
+  }
+})
+</script>
+
+<style scoped>
+.task-detail-page {
+  height: 100%;
+  background: var(--content-bg);
+  overflow-y: auto;
+}
+
+/* 页面头部 */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-white);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.page-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--content-text);
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+/* 加载和错误状态 */
+.loading-state,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+  gap: var(--spacing-md);
+  color: var(--text-secondary);
+}
+
+.error-state {
+  color: var(--color-error);
+}
+
+/* 详情内容 */
+.detail-content {
+  padding: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* 卡片样式 */
+.detail-card {
+  background: var(--card-bg);
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.card-title {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--content-text);
+  flex: 1;
+}
+
+.card-body {
+  padding: var(--spacing-lg);
+}
+
+/* 信息行 */
+.info-row {
+  display: flex;
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--border-color-light);
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  width: 100px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  flex-shrink: 0;
+}
+
+.info-value {
+  flex: 1;
+  color: var(--content-text);
+  font-size: var(--font-size-sm);
+  word-break: break-all;
+}
+
+.info-value.filename {
+  font-weight: 500;
+}
+
+.info-value.url,
+.info-value.path,
+.info-value.task-id {
+  font-family: monospace;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.info-value.error {
+  color: var(--color-error);
+}
+
+/* 进度区域 */
+.total-progress-section {
+  margin-bottom: var(--spacing-lg);
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.progress-percent {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--content-text);
+}
+
+.progress-size {
+  font-size: var(--font-size-md);
+  color: var(--text-secondary);
+}
+
+.progress-bar-wrapper {
+  margin-bottom: var(--spacing-lg);
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 16px;
+  background: var(--border-color);
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--border-radius-sm);
+  transition: width 0.3s ease;
+}
+
+.progress-bar-fill.waiting {
+  background: var(--color-info);
+}
+
+.progress-bar-fill.downloading {
+  background: var(--color-primary);
+}
+
+.progress-bar-fill.paused {
+  background: var(--color-warning);
+}
+
+.progress-bar-fill.completed {
+  background: var(--color-success);
+}
+
+.progress-bar-fill.failed {
+  background: var(--color-error);
+}
+
+/* 分片化进度条 */
+.progress-bar-chunks {
+  display: flex;
+  width: 100%;
+  height: 16px;
+  background: #808080;
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
+  gap: 1px;
+}
+
+.progress-chunk-segment {
+  height: 100%;
+  background: #808080;
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-chunk-fill {
+  height: 100%;
+  background: #808080;
+  transition: width 0.3s ease;
+}
+
+.progress-chunk-fill.downloading {
+  background: #52c41a;
+}
+
+.progress-chunk-fill.completed {
+  background: #52c41a;
+}
+
+/* 统计信息 */
+.progress-stats {
+  display: flex;
+  gap: var(--spacing-xl);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.stat-label {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.stat-value {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: var(--content-text);
+}
+
+/* 分片列表 */
+.chunks-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.chunk-item {
+  background: var(--bg-secondary);
+  padding: var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
+}
+
+.chunk-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-xs);
+}
+
+.chunk-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--content-text);
+}
+
+.chunk-status {
+  font-size: var(--font-size-xs);
+  padding: 2px 8px;
+  border-radius: var(--border-radius-xs);
+  background: var(--border-color);
+  color: var(--text-secondary);
+}
+
+.chunk-status.downloading {
+  background: var(--color-primary);
+  color: white;
+}
+
+.chunk-status.completed {
+  background: var(--color-success);
+  color: white;
+}
+
+.chunk-status.failed {
+  background: var(--color-error);
+  color: white;
+}
+
+.chunk-size-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.chunk-progress-text {
+  font-weight: 500;
+}
+
+.chunk-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #808080;
+  border-radius: var(--border-radius-xs);
+  overflow: hidden;
+}
+
+.chunk-progress-fill {
+  height: 100%;
+  background: #808080;
+  border-radius: var(--border-radius-xs);
+  transition: width 0.3s ease;
+}
+
+.chunk-progress-fill.downloading {
+  background: #52c41a;
+}
+
+.chunk-progress-fill.completed {
+  background: #52c41a;
+}
+
+/* ==================== 移动端适配 ==================== */
+@media screen and (max-width: 768px) {
+  .page-header {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .detail-content {
+    padding: var(--spacing-md);
+  }
+
+  .progress-percent {
+    font-size: 24px;
+  }
+
+  .progress-stats {
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+  }
+
+}
+
+@media screen and (max-width: 480px) {
+  .info-label {
+    width: 80px;
+  }
+
+  .progress-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+  }
+}
+</style>
