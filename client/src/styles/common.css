@@ -110,8 +110,6 @@
 .table-wrapper {
   height: 100%;
   overflow: auto;
-  border-top-left-radius: var(--spacing-md);
-  border-top-right-radius: var(--spacing-md);
   /* padding: var(--spacing-md); */
 }
 
@@ -291,3 +289,27 @@
   background: var(--color-error-light);
   color: #d32f2f;
 }
+.mobile-container{
+  display: none;
+}
+.pc-container{
+  display: block;
+}
+
+
+@media screen and (max-width: 768px) {
+  .data-table td {
+    padding: var(--spacing-md) var(--spacing-sml);
+  }
+  .mobile-container{
+  display: block;
+  }
+  .pc-container{
+    display: none;
+  }
+  .empty-state, .table-wrapper,  .settings-content {
+    border-top-left-radius: var(--spacing-mdl);
+    border-top-right-radius: var(--spacing-mdl);
+  }
+}
+

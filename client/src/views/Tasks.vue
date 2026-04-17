@@ -1,24 +1,92 @@
 <template>
   <div class="tasks-page">
-    <!-- Toolbar -->
-    <Toolbar
-      :has-selection="selectedTasks.length > 0"
-      :loading-resume="loadingResume"
-      :loading-pause="loadingPause"
-      :loading-delete="loadingDelete"
-      :loading-refresh="loadingRefresh"
-      :search-keyword="searchKeyword"
-      @add="showAddTask"
-      @resume="handleResume"
-      @pause="handlePause"
-      @delete="handleDelete"
-      @refresh="refreshData"
-      @search="handleSearch"
-    />
+    <!-- Toolbar 直接内联 -->
+    <header class="toolbar">
+      <div class="toolbar-left ">
+        <div class="pc-container">
+          <n-button size="medium" type="primary" @click="showAddTask">
+            <template #icon>
+              <n-icon><AddOutline /></n-icon>
+            </template>
+            新建
+          </n-button>
+          <n-divider vertical />
+          <n-button
+            size="medium"
+            :disabled="selectedTasks.length === 0"
+            :loading="loadingResume"
+            @click="handleResume"
+          >
+            <template #icon>
+              <n-icon><PlayOutline /></n-icon>
+            </template>
+          </n-button>
+          <n-button
+            size="medium"
+            :disabled="selectedTasks.length === 0"
+            :loading="loadingPause"
+            @click="handlePause"
+          >
+            <template #icon>
+              <n-icon><PauseOutline /></n-icon>
+            </template>
+          </n-button>
+          <n-button
+            size="medium"
+            :disabled="selectedTasks.length === 0"
+            :loading="loadingDelete"
+            @click="handleDelete"
+          >
+            <template #icon>
+              <n-icon><TrashOutline /></n-icon>
+            </template>
+          </n-button>
+          <n-divider vertical />
+          <n-button size="medium" :loading="loadingRefresh" @click="refreshData">
+            <template #icon>
+              <n-icon><RefreshOutline /></n-icon>
+            </template>
+          </n-button>
+        </div>
+        <div class="mobile-container">
+            NDownloader
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <div class="pc-container">
+          <n-input
+            v-model:value="searchKeyword"
+            placeholder="搜索"
+            size="medium"
+            clearable
+            style="width: 160px"
+          >
+            <template #suffix>
+              <n-icon size="14"><SearchOutline /></n-icon>
+            </template>
+          </n-input>
+        </div>
+        <div class="mobile-container">
+          <!-- 设置按钮-->
+          <n-button size="medium" quaternary circle @click="$router.push('/settings')">
+            <template #icon>
+              <n-icon size="28"><SettingsOutline /></n-icon>
+            </template>
+          </n-button>
+          <!-- 新建按钮-->
+          <n-button size="medium" quaternary circle @click="showAddTask">
+            <template #icon>
+              <n-icon size="32"><AddCircleOutline /></n-icon>
+            </template>
+          </n-button>
+        </div>
+
+      </div>
+    </header>
 
     <!-- 有任务时显示表格 -->
     <template v-if="filteredTasks.length > 0">
-      <div class="table-wrapper">
+      <div class="table-wrapper pc-container">
         <table class="data-table">
           <thead>
             <tr>
@@ -85,6 +153,41 @@
           </tbody>
         </table>
       </div>
+      <div class="table-wrapper mobile-container">
+        <table class="data-table">
+          <tbody>
+            <tr
+              v-for="task in filteredTasks"
+              :key="task.id"
+              :class="{ selected: selectedTasks.includes(task.id), [task.status]: true }"
+              @click="toggleSelect(task.id)"
+              @contextmenu.prevent="handleContextMenu($event, task)"
+            >
+              <td class="col-name">
+                <div class="file-info">
+                  <n-icon
+                    size="18"
+                    class="file-icon"
+                    :style="{ color: getStatusColor(task.status) }"
+                  >
+                    <DocumentOutline v-if="task.status !== 'completed'" />
+                    <CheckmarkCircleOutline v-else />
+                  </n-icon>
+                  <span class="filename-text" :title="task.filename">{{ task.filename }}</span>
+                </div>
+              </td>
+              <td class="col-size text-secondary">{{ formatSize(task.totalSize) }}</td>
+              
+
+              <td class="col-operate">
+                <n-tag :type="getStatusType(task.status)" size="small">
+                  {{ getStatusText(task.status) }}
+                </n-tag>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
 
     <!-- 空状态 -->
@@ -130,11 +233,14 @@ import {
   TrashOutline,
   LinkOutline,
   RefreshOutline,
-  InformationCircleOutline
+  InformationCircleOutline,
+  AddOutline,
+  SearchOutline,
+  SettingsOutline,
+  AddCircleOutline
 } from '@vicons/ionicons5'
 import { useRouter } from 'vue-router'
 import { useTasksStore } from '../stores/tasks'
-import Toolbar from '../components/Toolbar.vue'
 import AddTaskModal from '../components/AddTaskModal.vue'
 
 const tasksStore = useTasksStore()
@@ -494,6 +600,41 @@ const handleAddSuccess = () => {
 <style scoped>
 .tasks-page {
   height: 100%;
+  background: var(--toolbar-bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Toolbar 样式 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sml) var(--spacing-lg);
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.toolbar-right {
+  justify-content: flex-end;
+  flex: 1;
+}
+
+/* 表格包装器 - 只有这里有滚动条 */
+.table-wrapper, .mobile-table-wrapper{
+  flex: 1;
+  overflow: auto;
   background: var(--content-bg);
 }
 
@@ -520,6 +661,9 @@ const handleAddSuccess = () => {
 
 .col-status {
   width: 80px;
+}
+.col-operate {
+  width: 5%;
 }
 
 /* 文件信息 */
@@ -550,9 +694,31 @@ const handleAddSuccess = () => {
   min-width: 40px;
   text-align: right;
 }
+.mobile-toolbar{
+    display: none;
+}
+
+.empty-state {
+  background: var(--content-bg);
+}
+ .toolbar-right{
+  gap: var(--spacing-lg);
+ }
+
 
 /* ==================== 移动端适配 ==================== */
 @media screen and (max-width: 768px) {
+  .toolbar {
+    padding: var(--spacing-sml);
+  }
+
+  .mobile-toolbar {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+  }
+
+
   .col-remaining,
   .col-speed {
     display: none;
@@ -574,12 +740,18 @@ const handleAddSuccess = () => {
     width: 70px;
   }
 
-  .filename-text {
-    max-width: 150px;
-  }
+
 }
 
 @media screen and (max-width: 480px) {
+  .toolbar-left .n-button {
+    padding: 0 var(--spacing-sm);
+  }
+
+  .toolbar-left .n-divider {
+    display: none;
+  }
+
   .col-size {
     display: none;
   }
@@ -592,8 +764,6 @@ const handleAddSuccess = () => {
     width: 100px;
   }
 
-  .filename-text {
-    max-width: 120px;
-  }
+
 }
 </style>

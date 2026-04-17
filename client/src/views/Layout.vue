@@ -70,7 +70,7 @@
       <footer class="status-bar">
         <div class="status-left">
           <n-icon size="14"><ListOutline /></n-icon>
-          <span class="status-text">快捷方式</span>
+          <span class="status-text">NDownloader</span>
         </div>
         <div class="status-right">
           <span class="speed-item">

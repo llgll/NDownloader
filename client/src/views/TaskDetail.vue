@@ -75,132 +75,61 @@
     <template v-else-if="task">
       <div class="detail-content">
         <!-- 基本信息卡片 -->
-        <div class="detail-card">
-          <div class="card-header">
-            <n-icon size="20" :style="{ color: getStatusColor(task.status) }">
-              <DocumentOutline />
-            </n-icon>
-            <span class="card-title">基本信息</span>
+        <n-card title="基本信息" class="detail-card">
+          <template #header-extra>
             <n-tag :type="getStatusType(task.status)" size="small">
               {{ getStatusText(task.status) }}
             </n-tag>
+          </template>
+          <div class="info-row">
+            <span class="info-label">文件名</span>
+            <span class="info-value filename" :title="task.filename">{{ task.filename }}</span>
           </div>
-          <div class="card-body">
-            <div class="info-row">
-              <span class="info-label">文件名</span>
-              <span class="info-value filename" :title="task.filename">{{ task.filename }}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">下载地址</span>
-              <span class="info-value url" :title="task.url">{{ task.url }}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">保存路径</span>
-              <span class="info-value path" :title="task.savePath">{{ task.savePath }}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">任务ID</span>
-              <span class="info-value task-id">{{ task.id }}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">创建时间</span>
-              <span class="info-value">{{ formatTime(task.createdAt) }}</span>
-            </div>
-            <div class="info-row" v-if="task.completedAt">
-              <span class="info-label">完成时间</span>
-              <span class="info-value">{{ formatTime(task.completedAt) }}</span>
-            </div>
-            <div class="info-row" v-if="task.error">
-              <span class="info-label">错误信息</span>
-              <span class="info-value error">{{ task.error }}</span>
-            </div>
+          <div class="info-row">
+            <span class="info-label">下载地址</span>
+            <span class="info-value url" :title="task.url">{{ task.url }}</span>
           </div>
-        </div>
+          <div class="info-row">
+            <span class="info-label">保存路径</span>
+            <span class="info-value path" :title="task.savePath">{{ task.savePath }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">任务ID</span>
+            <span class="info-value task-id">{{ task.id }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">创建时间</span>
+            <span class="info-value">{{ formatTime(task.createdAt) }}</span>
+          </div>
+          <div class="info-row" v-if="task.completedAt">
+            <span class="info-label">完成时间</span>
+            <span class="info-value">{{ formatTime(task.completedAt) }}</span>
+          </div>
+          <div class="info-row" v-if="task.error">
+            <span class="info-label">错误信息</span>
+            <span class="info-value error">{{ task.error }}</span>
+          </div>
+        </n-card>
 
         <!-- 下载进度卡片 -->
-        <div class="detail-card">
-          <div class="card-header">
-            <n-icon size="20" color="#1890ff">
-              <TrendingUpOutline />
-            </n-icon>
-            <span class="card-title">下载进度</span>
-          </div>
-          <div class="card-body">
-            <!-- 总进度 -->
-            <div class="total-progress-section">
-              <div class="progress-header">
-                <span class="progress-percent">{{ task.progress.toFixed(1) }}%</span>
-                <span class="progress-size">{{ formatSize(task.downloadedSize) }} / {{ formatSize(task.totalSize) }}</span>
-              </div>
-              <div class="progress-bar-wrapper">
-                <!-- 分片化进度条 -->
-                <div v-if="task.chunks && task.chunks.length > 0" class="progress-bar-chunks">
-                  <div
-                    v-for="(chunk, index) in task.chunks"
-                    :key="index"
-                    class="progress-chunk-segment"
-                    :style="{ width: ((chunk.end - chunk.start + 1) / task.totalSize * 100) + '%' }"
-                  >
-                    <div
-                      class="progress-chunk-fill"
-                      :style="{ width: calculateChunkProgress(chunk) + '%' }"
-                      :class="{
-                        completed: calculateChunkProgress(chunk) >= 100,
-                        downloading: chunk.status === 'downloading' && calculateChunkProgress(chunk) < 100
-                      }"
-                    ></div>
-                  </div>
-                </div>
-                <!-- 普通进度条（无分片时） -->
-                <div v-else class="progress-bar-bg">
-                  <div
-                    class="progress-bar-fill"
-                    :style="{ width: task.progress + '%' }"
-                    :class="task.status"
-                  ></div>
-                </div>
-              </div>
-              <div class="progress-stats">
-                <div class="stat-item">
-                  <span class="stat-label">下载速度</span>
-                  <span class="stat-value">{{ task.status === 'downloading' ? formatSpeed(task.speed) : '-' }}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-label">线程数</span>
-                  <span class="stat-value">{{ task.threads }}</span>
-                </div>
-                <div class="stat-item" v-if="task.status === 'downloading' && task.speed > 0">
-                  <span class="stat-label">预计剩余</span>
-                  <span class="stat-value">{{ formatTimeRemaining((task.totalSize - task.downloadedSize) / task.speed) }}</span>
-                </div>
-              </div>
+        <n-card title="下载进度" class="detail-card">
+          <!-- 总进度 -->
+          <div class="total-progress-section">
+            <div class="progress-header">
+              <span class="progress-percent">{{ task.progress.toFixed(1) }}%</span>
+              <span class="progress-size">{{ formatSize(task.downloadedSize) }} / {{ formatSize(task.totalSize) }}</span>
             </div>
-
-          </div>
-        </div>
-
-        <!-- 分片详情卡片 -->
-        <div v-if="task.chunks && task.chunks.length > 0" class="detail-card">
-          <div class="card-header">
-            <n-icon size="20" color="#52c41a">
-              <LayersOutline />
-            </n-icon>
-            <span class="card-title">分片详情</span>
-          </div>
-          <div class="card-body">
-            <div class="chunks-list">
-              <div
-                v-for="(chunk, index) in task.chunks"
-                :key="index"
-                class="chunk-item"
-              >
-                <div class="chunk-info">
-                  <span class="chunk-name">分片 {{ index + 1 }} ({{ formatSize(chunk.downloaded) }} / {{ formatSize(chunk.end - chunk.start + 1) }})</span>
-                  <span class="chunk-status" :class="chunk.status">{{ getChunkStatusText(chunk.status) }} ({{ calculateChunkProgress(chunk).toFixed(1) }}%)</span>
-                </div>
-                <div class="chunk-progress-bar">
+            <div class="progress-bar-wrapper">
+              <!-- 分片化进度条 -->
+              <div v-if="task.chunks && task.chunks.length > 0" class="progress-bar-chunks">
+                <div
+                  v-for="(chunk, index) in task.chunks"
+                  :key="index"
+                  class="progress-chunk-segment"
+                  :style="{ width: ((chunk.end - chunk.start + 1) / task.totalSize * 100) + '%' }"
+                >
                   <div
-                    class="chunk-progress-fill"
+                    class="progress-chunk-fill"
                     :style="{ width: calculateChunkProgress(chunk) + '%' }"
                     :class="{
                       completed: calculateChunkProgress(chunk) >= 100,
@@ -209,9 +138,73 @@
                   ></div>
                 </div>
               </div>
+              <!-- 普通进度条（无分片时） -->
+              <div v-else class="progress-bar-bg">
+                <div
+                  class="progress-bar-fill"
+                  :style="{ width: task.progress + '%' }"
+                  :class="task.status"
+                ></div>
+              </div>
+            </div>
+            <div class="progress-stats">
+              <div class="stat-item">
+                <span class="stat-label">下载速度</span>
+                <span class="stat-value">{{ task.status === 'downloading' ? formatSpeed(task.speed) : '-' }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">线程数</span>
+                <span class="stat-value">{{ task.threads }}</span>
+              </div>
+              <div class="stat-item" v-if="task.status === 'downloading' && task.speed > 0">
+                <span class="stat-label">预计剩余</span>
+                <span class="stat-value">{{ formatTimeRemaining((task.totalSize - task.downloadedSize) / task.speed) }}</span>
+              </div>
             </div>
           </div>
-        </div>
+        </n-card>
+
+        <!-- 分片详情 - n-card 样式 + 折叠功能 -->
+        <n-card
+          v-if="task.chunks && task.chunks.length > 0"
+          title="分片详情"
+          class="detail-card chunks-collapse-card"
+          :class="{ 'is-collapsed': !chunksExpanded }"
+        >
+          <template #header-extra>
+            <span class="chunks-summary">共 {{ task.chunks.length }} 个分片</span>
+            <n-button text size="small" @click.stop="toggleChunksExpand">
+              <template #icon>
+                <n-icon :class="{ 'is-expanded': chunksExpanded }">
+                  <ChevronDownOutline />
+                </n-icon>
+              </template>
+              {{ chunksExpanded ? '收起' : '展开' }}
+            </n-button>
+          </template>
+          <div v-show="chunksExpanded" class="chunks-list">
+            <div
+              v-for="(chunk, index) in task.chunks"
+              :key="index"
+              class="chunk-item"
+            >
+              <div class="chunk-info">
+                <span class="chunk-name">分片 {{ index + 1 }} ({{ formatSize(chunk.downloaded) }} / {{ formatSize(chunk.end - chunk.start + 1) }})</span>
+                <span class="chunk-status" :class="chunk.status">{{ getChunkStatusText(chunk.status) }} ({{ calculateChunkProgress(chunk).toFixed(1) }}%)</span>
+              </div>
+              <div class="chunk-progress-bar">
+                <div
+                  class="chunk-progress-fill"
+                  :style="{ width: calculateChunkProgress(chunk) + '%' }"
+                  :class="{
+                    completed: calculateChunkProgress(chunk) >= 100,
+                    downloading: chunk.status === 'downloading' && calculateChunkProgress(chunk) < 100
+                  }"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </n-card>
       </div>
     </template>
   </div>
@@ -223,14 +216,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import {
   ArrowBackOutline,
-  DocumentOutline,
-  TrendingUpOutline,
-  LayersOutline,
   PlayOutline,
   PauseOutline,
   RefreshOutline,
   TrashOutline,
-  AlertCircleOutline
+  AlertCircleOutline,
+  ChevronDownOutline
 } from '@vicons/ionicons5'
 import { useTasksStore } from '../stores/tasks'
 import { getTaskDetail } from '../api/tasks'
@@ -244,6 +235,12 @@ const task = ref(null)
 const loading = ref(true)
 const error = ref(null)
 const sseConnection = ref(null)
+const chunksExpanded = ref(false)
+
+// 切换分片详情展开/折叠
+const toggleChunksExpand = () => {
+  chunksExpanded.value = !chunksExpanded.value
+}
 
 // 获取任务详情
 const fetchTaskDetail = async () => {
@@ -477,8 +474,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--color-white);
+  padding: var(--spacing-sml) var(--spacing-lg);
+  background: var(--toolbar-bg);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
@@ -523,32 +520,9 @@ onUnmounted(() => {
   margin: 0 auto;
 }
 
-/* 卡片样式 */
+/* n-card 样式覆盖 */
 .detail-card {
-  background: var(--card-bg);
-  border-radius: var(--border-radius-md);
-  border: 1px solid var(--border-color);
-  overflow: hidden;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.card-title {
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  color: var(--content-text);
-  flex: 1;
-}
-
-.card-body {
-  padding: var(--spacing-lg);
+  --n-title-font-size: 16px;
 }
 
 /* 信息行 */
@@ -584,7 +558,7 @@ onUnmounted(() => {
 .info-value.path,
 .info-value.task-id {
   font-family: monospace;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -623,35 +597,51 @@ onUnmounted(() => {
   width: 100%;
   height: 16px;
   background: var(--border-color);
-  border-radius: var(--border-radius-sm);
   overflow: hidden;
 }
 
 .progress-bar-fill {
   height: 100%;
-  background: var(--color-primary);
-  border-radius: var(--border-radius-sm);
   transition: width 0.3s ease;
+  background: linear-gradient(90deg, #1890ff 0%, #36cfc9 100%);
+  box-shadow: 0 0 10px rgba(24, 144, 255, 0.3);
 }
 
 .progress-bar-fill.waiting {
-  background: var(--color-info);
+  background: linear-gradient(90deg, #1890ff 0%, #69c0ff 100%);
+  box-shadow: 0 0 10px rgba(24, 144, 255, 0.3);
 }
 
 .progress-bar-fill.downloading {
-  background: var(--color-primary);
+  background: linear-gradient(90deg, #1890ff 0%, #36cfc9 50%, #52c41a 100%);
+  box-shadow: 0 0 15px rgba(82, 196, 26, 0.4);
+  animation: shimmer 2s infinite;
+  background-size: 200% 100%;
 }
 
 .progress-bar-fill.paused {
-  background: var(--color-warning);
+  background: linear-gradient(90deg, #faad14 0%, #ffc53d 100%);
+  box-shadow: 0 0 10px rgba(250, 173, 20, 0.3);
 }
 
 .progress-bar-fill.completed {
-  background: var(--color-success);
+  background: linear-gradient(90deg, #52c41a 0%, #73d13d 100%);
+  box-shadow: 0 0 15px rgba(82, 196, 26, 0.5);
 }
 
 .progress-bar-fill.failed {
-  background: var(--color-error);
+  background: linear-gradient(90deg, #ff4d4f 0%, #ff7875 100%);
+  box-shadow: 0 0 10px rgba(255, 77, 79, 0.3);
+}
+
+/* 下载中动画效果 */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 /* 分片化进度条 */
@@ -659,31 +649,45 @@ onUnmounted(() => {
   display: flex;
   width: 100%;
   height: 16px;
-  background: #808080;
-  border-radius: var(--border-radius-sm);
+  background: #d9d9d9;
   overflow: hidden;
-  gap: 1px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .progress-chunk-segment {
   height: 100%;
-  background: #808080;
+  background: #d9d9d9;
   position: relative;
   overflow: hidden;
 }
 
 .progress-chunk-fill {
   height: 100%;
-  background: #808080;
+  background: linear-gradient(180deg, #e8e8e8 0%, #d9d9d9 100%);
   transition: width 0.3s ease;
 }
 
 .progress-chunk-fill.downloading {
-  background: #52c41a;
+  background: linear-gradient(180deg, #73d13d 0%, #52c41a 50%, #389e0d 100%);
+  box-shadow: 0 0 8px rgba(82, 196, 26, 0.6);
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
 .progress-chunk-fill.completed {
-  background: #52c41a;
+  background: linear-gradient(180deg, #95de64 0%, #52c41a 50%, #389e0d 100%);
+  box-shadow: 0 0 6px rgba(82, 196, 26, 0.4);
+}
+
+/* 分片脉冲动画 */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(82, 196, 26, 0.6);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 15px rgba(82, 196, 26, 0.8);
+  }
 }
 
 /* 统计信息 */
@@ -709,13 +713,36 @@ onUnmounted(() => {
   color: var(--content-text);
 }
 
+/* 分片详情卡片折叠样式 */
+.chunks-collapse-card {
+  transition: all 0.3s ease;
+}
+
+.chunks-collapse-card.is-collapsed {
+  /* 折叠状态下的样式 */
+}
+
+.chunks-summary {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  margin-right: var(--spacing-sm);
+}
+
+.expand-btn .n-icon,
+.n-button .n-icon {
+  transition: transform 0.3s ease;
+}
+
+.expand-btn .n-icon.is-expanded,
+.n-button .n-icon.is-expanded {
+  transform: rotate(180deg);
+}
+
 /* 分片列表 */
 .chunks-list {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
-  max-height: 400px;
-  overflow-y: auto;
 }
 
 .chunk-item {
@@ -760,46 +787,38 @@ onUnmounted(() => {
   color: white;
 }
 
-.chunk-size-info {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  margin-bottom: var(--spacing-sm);
-}
-
-.chunk-progress-text {
-  font-weight: 500;
-}
-
 .chunk-progress-bar {
   width: 100%;
   height: 8px;
-  background: #808080;
-  border-radius: var(--border-radius-xs);
+  background: #e8e8e8;
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .chunk-progress-fill {
   height: 100%;
-  background: #808080;
-  border-radius: var(--border-radius-xs);
+  background: linear-gradient(90deg, #d9d9d9 0%, #e8e8e8 100%);
   transition: width 0.3s ease;
 }
 
 .chunk-progress-fill.downloading {
-  background: #52c41a;
+  background: linear-gradient(90deg, #52c41a 0%, #73d13d 50%, #52c41a 100%);
+  box-shadow: 0 0 6px rgba(82, 196, 26, 0.5);
+  animation: shimmer 2s infinite;
+  background-size: 200% 100%;
 }
 
 .chunk-progress-fill.completed {
-  background: #52c41a;
+  background: linear-gradient(90deg, #389e0d 0%, #52c41a 50%, #95de64 100%);
+  box-shadow: 0 0 4px rgba(82, 196, 26, 0.4);
 }
 
 /* ==================== 移动端适配 ==================== */
 @media screen and (max-width: 768px) {
   .page-header {
-    padding: var(--spacing-sm) var(--spacing-md);
+    padding: var(--spacing-sml) var(--spacing-md);
   }
+
 
   .header-actions {
     flex-wrap: wrap;
