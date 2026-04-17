@@ -351,7 +351,6 @@ onMounted(() => {
   flex: 1;
   overflow: auto;
   padding: var(--spacing-lg);
-  max-width: 800px;
   margin: 0 auto;
   width: 100%;
   background: var(--content-bg);
