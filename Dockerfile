@@ -1,10 +1,13 @@
 # 使用国内镜像源
-FROM registry.cn-hangzhou.aliyuncs.com/aliyun-node/node:20-alpine
+FROM node:20-alpine
 
 WORKDIR /app
 
 # 安装系统依赖
 RUN apk add --no-cache libc6-compat
+
+RUN npm config set registry https://registry.npmmirror.com
+
 
 # 复制后端代码和依赖
 COPY server/package*.json ./
