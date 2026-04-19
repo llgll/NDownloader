@@ -1,4 +1,4 @@
-# 使用国内镜像源
+# 使用官方 Node.js 镜像
 FROM node:20-alpine
 
 WORKDIR /app
@@ -6,15 +6,15 @@ WORKDIR /app
 # 安装系统依赖
 RUN apk add --no-cache libc6-compat
 
+# 设置 npm 国内镜像源
 RUN npm config set registry https://registry.npmmirror.com
 
-
-# 复制后端代码和依赖
+# 复制后端 package.json 并安装依赖
 COPY server/package*.json ./
 RUN npm install
 
-# 复制后端代码（包含已构建的前端文件 server/public）
-COPY server ./
+# 复制后端所有代码（包含 public 目录）
+COPY server .
 
 # 创建下载目录和数据目录
 RUN mkdir -p /downloads /app/data

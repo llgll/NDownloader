@@ -25,9 +25,14 @@ app.use('/api/proxy', proxyRoutes);
 // 静态文件服务（前端构建文件）
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 前端路由兜底
+// 前端路由兜底 - 处理前端路由
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public/index.html'));
+  const indexPath = path.join(__dirname, 'public', 'index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    res.status(404).send('Frontend not found. Please build the client first.');
+  }
 });
 
 // 错误处理中间件
