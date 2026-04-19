@@ -1,24 +1,37 @@
 version: '3.8'
 
 services:
-  ndownloader:
-    build: .
-    container_name: ndownloader
+  # 后端服务
+  ndownloader-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: ndownloader-server
     restart: always
     ports:
       - "3000:3000"
     volumes:
-      # 下载文件存储目录（映射到NAS本地目录）
-      - ./downloads:/downloads
+      # 下载文件存储目录（请修改为你NAS的实际路径）
+      - /volume1/downloads:/downloads
       # 配置和数据持久化
       - ./data:/app/data
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - DOWNLOAD_DIR=/downloads
-      - DATA_DIR=/app/data
-      - DEFAULT_THREADS=8
-      - DEFAULT_SPEED_LIMIT=0
+    networks:
+      - ndownloader-network
+
+  # 前端服务（Nginx）
+  ndownloader-client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: ndownloader-client
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - ndownloader-server
     networks:
       - ndownloader-network
 

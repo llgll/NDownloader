@@ -84,124 +84,117 @@
       </div>
     </header>
 
-    <!-- 有任务时显示表格 -->
-    <template v-if="filteredTasks.length > 0">
-      <div class="table-wrapper pc-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th class="col-name">文件名</th>
-              <th class="col-size">大小</th>
-              <th class="col-progress">进度</th>
-              <th class="col-status">状态</th>
-              <th class="col-remaining">剩余时间</th>
-              <th class="col-speed">下载速度</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="task in filteredTasks"
-              :key="task.id"
-              :class="{ selected: selectedTasks.includes(task.id), [task.status]: true }"
-              @click="toggleSelect(task.id)"
-              @contextmenu.prevent="handleContextMenu($event, task)"
-            >
-              <td class="col-name">
-                <div class="file-info">
-                  <n-icon
-                    size="18"
-                    class="file-icon"
-                    :style="{ color: getStatusColor(task.status) }"
-                  >
-                    <DocumentOutline v-if="task.status !== 'completed'" />
-                    <CheckmarkCircleOutline v-else />
-                  </n-icon>
-                  <span class="filename-text" :title="task.filename">{{ task.filename }}</span>
-                </div>
-              </td>
-              <td class="col-size text-secondary">{{ formatSize(task.totalSize) }}</td>
-              <td class="col-progress">
-                <div class="progress-wrapper">
-                  <div class="progress-bar">
-                    <div
-                      class="progress-fill"
-                      :style="{ width: task.progress + '%' }"
-                      :class="task.status"
-                    ></div>
+    <div class="task-body">
+      <!-- 移动端筛选按钮 - 始终显示 -->
+      <div class="mobile-filter-buttons mobile-container">
+        <n-button
+          class="filter-btn"
+          :type="currentFilter === 'all' ? 'primary' : 'default'"
+          @click="setFilter('all')"
+        >
+          全部
+        </n-button>
+        <n-button
+          class="filter-btn"
+          :type="currentFilter === 'downloading' ? 'primary' : 'default'"
+          @click="setFilter('downloading')"
+        >
+          下载中
+        </n-button>
+        <n-button
+          class="filter-btn"
+          :type="currentFilter === 'completed' ? 'primary' : 'default'"
+          @click="setFilter('completed')"
+        >
+          已完成
+        </n-button>
+      </div>
+
+      <!-- 有任务时显示表格 -->
+      <template v-if="filteredTasks.length > 0">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-name">文件名</th>
+                <th class="col-size">大小</th>
+                <th class="col-progress">进度</th>
+                <th class="col-status">状态</th>
+                <th class="col-remaining">剩余时间</th>
+                <th class="col-speed">下载速度</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="task in filteredTasks"
+                :key="task.id"
+                :class="{ selected: selectedTasks.includes(task.id), [task.status]: true }"
+                @click="toggleSelect(task.id)"
+                @contextmenu.prevent="handleContextMenu($event, task)"
+              >
+                <td class="col-name">
+                  <div class="file-info">
+                    <n-icon
+                      size="18"
+                      class="file-icon"
+                      :style="{ color: getStatusColor(task.status) }"
+                    >
+                      <DocumentOutline v-if="task.status !== 'completed'" />
+                      <CheckmarkCircleOutline v-else />
+                    </n-icon>
+                    <span class="filename-text" :title="task.filename">{{ task.filename }}</span>
                   </div>
-                  <span class="progress-text text-muted">{{ task.progress.toFixed(1) }}%</span>
-                </div>
-              </td>
-              <td class="col-status">
-                <n-tag :type="getStatusType(task.status)" size="small">
-                  {{ getStatusText(task.status) }}
-                </n-tag>
-              </td>
-              <td class="col-remaining text-secondary">
-                <span v-if="task.status === 'downloading' && task.speed > 0">
-                  {{ formatTimeRemaining((task.totalSize - task.downloadedSize) / task.speed) }}
-                </span>
-                <span v-else-if="task.status === 'completed'">-</span>
-                <span v-else>-</span>
-              </td>
-              <td class="col-speed text-secondary font-mono">
-                <span v-if="task.status === 'downloading'">{{ formatSpeed(task.speed) }}</span>
-                <span v-else-if="task.status === 'completed'">-</span>
-                <span v-else>-</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="table-wrapper mobile-container">
-        <table class="data-table">
-          <tbody>
-            <tr
-              v-for="task in filteredTasks"
-              :key="task.id"
-              :class="{ selected: selectedTasks.includes(task.id), [task.status]: true }"
-              @click="toggleSelect(task.id)"
-              @contextmenu.prevent="handleContextMenu($event, task)"
-            >
-              <td class="col-name">
-                <div class="file-info">
-                  <n-icon
-                    size="18"
-                    class="file-icon"
-                    :style="{ color: getStatusColor(task.status) }"
-                  >
-                    <DocumentOutline v-if="task.status !== 'completed'" />
-                    <CheckmarkCircleOutline v-else />
-                  </n-icon>
-                  <span class="filename-text" :title="task.filename">{{ task.filename }}</span>
-                </div>
-              </td>
-              <td class="col-size text-secondary">{{ formatSize(task.totalSize) }}</td>
-              
-
-              <td class="col-operate">
-                <n-tag :type="getStatusType(task.status)" size="small">
-                  {{ getStatusText(task.status) }}
-                </n-tag>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </template>
-
-    <!-- 空状态 -->
-    <template v-else>
-      <div class="empty-state">
-        <div class="empty-content">
-          <n-icon size="48" depth="3" color="#ccc">
-            <DownloadOutline v-if="activeStatus === 'active'" />
-            <CheckmarkDoneOutline v-else />
-          </n-icon>
-          <p class="empty-text">{{ getEmptyText() }}</p>
+                </td>
+                <td class="col-size text-secondary ">{{ formatSize(task.totalSize) }}</td>
+                <td class="col-progress ">
+                  <div class="progress-wrapper">
+                    <div class="progress-bar">
+                      <div
+                        class="progress-fill"
+                        :style="{ width: task.progress + '%' }"
+                        :class="task.status"
+                      ></div>
+                    </div>
+                    <span class="progress-text text-muted">{{ task.progress.toFixed(1) }}%</span>
+                  </div>
+                </td>
+                <td class="col-status">
+                  <n-tag :type="getStatusType(task.status)" size="small">
+                    {{ getStatusText(task.status) }}
+                  </n-tag>
+                </td>
+                <td class="col-remaining text-secondary ">
+                  <span v-if="task.status === 'downloading' && task.speed > 0">
+                    {{ formatTimeRemaining((task.totalSize - task.downloadedSize) / task.speed) }}
+                  </span>
+                  <span v-else-if="task.status === 'completed'">-</span>
+                  <span v-else>-</span>
+                </td>
+                <td class="col-speed text-secondary font-mono ">
+                  <span v-if="task.status === 'downloading'">{{ formatSpeed(task.speed) }}</span>
+                  <span v-else-if="task.status === 'completed'">-</span>
+                  <span v-else>-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-    </template>
+      </template>
+
+      <!-- 空状态 -->
+      <template v-else>
+        <div class="empty-state">
+          <div class="empty-content">
+            <n-icon size="48" depth="3" color="#ccc">
+              <DownloadOutline v-if="activeStatus === 'active'" />
+              <CheckmarkDoneOutline v-else />
+            </n-icon>
+            <p class="empty-text">{{ getEmptyText() }}</p>
+          </div>
+        </div>
+      </template>
+
+    </div>
 
     <!-- 右键菜单 -->
     <n-dropdown
@@ -255,6 +248,25 @@ const setActiveStatus = inject('setActiveStatus', () => {})
 const selectedTasks = ref([])
 const searchKeyword = ref('')
 const showAddModal = ref(false)
+
+// 设置筛选状态
+const setFilter = (filter) => {
+  if (filter === 'all') {
+    setActiveStatus('all')
+  } else if (filter === 'downloading') {
+    setActiveStatus('active')
+  } else if (filter === 'completed') {
+    setActiveStatus('completed')
+  }
+}
+
+// 当前筛选状态（用于移动端按钮显示）
+const currentFilter = computed(() => {
+  if (activeStatus.value === 'all') return 'all'
+  if (activeStatus.value === 'active') return 'downloading'
+  if (activeStatus.value === 'completed') return 'completed'
+  return 'all'
+})
 
 // 按钮 loading 状态
 const loadingResume = ref(false)
@@ -631,6 +643,28 @@ const handleAddSuccess = () => {
   flex: 1;
 }
 
+.task-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--content-bg);
+  border-top-left-radius: var(--spacing-mdl);
+  border-top-right-radius: var(--spacing-mdl);
+  overflow: hidden;
+}
+
+/* 移动端筛选按钮 */
+.mobile-filter-buttons {
+  display: none;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--border-color);
+  gap: var(--spacing-sm);
+}
+
+.filter-btn {
+  flex: 1;
+}
+
 /* 表格包装器 - 只有这里有滚动条 */
 .table-wrapper, .mobile-table-wrapper{
   flex: 1;
@@ -714,8 +748,12 @@ const handleAddSuccess = () => {
 
   .mobile-toolbar {
     display: flex;
-    gap: var(--spacing-sm);
+    gap: var(--spacing-md);
     align-items: center;
+  }
+
+  .mobile-filter-buttons {
+    display: flex;
   }
 
 

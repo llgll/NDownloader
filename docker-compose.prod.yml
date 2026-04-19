@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # 后端服务
+  ndownloader-server:
+    image: llgll/ndownloader-server:latest
+    container_name: ndownloader-server
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      # 下载文件存储目录（请修改为你NAS的实际路径）
+      - /volume1/downloads:/downloads
+      # 配置和数据持久化
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    networks:
+      - ndownloader-network
+
+  # 前端服务（Nginx）
+  ndownloader-client:
+    image: llgll/ndownloader-client:latest
+    container_name: ndownloader-client
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - ndownloader-server
+    networks:
+      - ndownloader-network
+
+networks:
+  ndownloader-network:
+    driver: bridge
