@@ -9,10 +9,10 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # 下载文件存储目录（请修改为你NAS的实际路径）
-      - /volume1/downloads:/downloads
+      # 下载文件存储目录（请修改为你的实际路径）
+      - /vol1/1000/App/NDownloader:/downloads
       # 配置和数据持久化
-      - ./data:/app/data
+      - /vol1/1000/App/NDownloader/.data:/app/data
     environment:
       - NODE_ENV=production
       - PORT=3000

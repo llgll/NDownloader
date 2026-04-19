@@ -1,12 +1,10 @@
 version: '3.8'
 
 services:
-  # 后端服务
-  ndownloader-server:
-    build:
-      context: ./server
-      dockerfile: Dockerfile
-    container_name: ndownloader-server
+  ndownloader:
+    build: .
+    image: 你的用户名/ndownloader:latest
+    container_name: ndownloader
     restart: always
     ports:
       - "3000:3000"
@@ -18,23 +16,5 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-    networks:
-      - ndownloader-network
 
-  # 前端服务（Nginx）
-  ndownloader-client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-    container_name: ndownloader-client
-    restart: always
-    ports:
-      - "80:80"
-    depends_on:
-      - ndownloader-server
-    networks:
-      - ndownloader-network
-
-networks:
-  ndownloader-network:
-    driver: bridge
+# 使用默认网络，无需额外配置

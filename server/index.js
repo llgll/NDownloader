@@ -17,17 +17,17 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 静态文件服务（前端构建文件）
-app.use(express.static(path.join(__dirname, '../client/dist')));
-
-// API路由
+// API路由（放在静态文件之前，避免被覆盖）
 app.use('/api/tasks', taskRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/proxy', proxyRoutes);
 
+// 静态文件服务（前端构建文件）
+app.use(express.static(path.join(__dirname, 'public')));
+
 // 前端路由兜底
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+  res.sendFile(path.join(__dirname, 'public/index.html'));
 });
 
 // 错误处理中间件
