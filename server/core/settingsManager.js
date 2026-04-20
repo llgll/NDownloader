@@ -10,23 +10,20 @@ class SettingsManager {
     this.appDataDir = path.join(__dirname, '../../.appdata');
     this.settingsPath = path.join(this.appDataDir, 'settings.json');
     
-    // Docker 环境变量配置的下载目录（优先级最高）
-    this.dockerDownloadDir = process.env.DOWNLOAD_DIR || '';
-    this.dockerDataDir = process.env.DATA_DIR || '';
+    // Docker 环境变量配置的基础目录（优先级最高）
+    this.dockerBaseDir = process.env.BASE_DIR || '';
+    
+    // 固定的相对路径（相对于基础目录）
+    this.RELATIVE_DOWNLOAD_DIR = '/downloads';
+    this.RELATIVE_DATA_DIR = '/.data';
     
     this.settings = this.loadSettings();
     
     // 如果存在 Docker 环境变量，直接赋值到 settings 中
-    if (this.dockerDownloadDir) {
-      logger.info('Docker 环境变量 DOWNLOAD_DIR:', this.dockerDownloadDir);
-      this.settings.defaultDownloadDir = this.dockerDownloadDir;
-      logger.info('已将 Docker 下载目录赋值到设置中:', this.settings.defaultDownloadDir);
-    }
-    
-    if (this.dockerDataDir) {
-      logger.info('Docker 环境变量 DATA_DIR:', this.dockerDataDir);
-      this.settings.defaultDataDir = this.dockerDataDir;
-      logger.info('已将 Docker 数据目录赋值到设置中:', this.settings.defaultDataDir);
+    if (this.dockerBaseDir) {
+      logger.info('Docker 环境变量 BASE_DIR:', this.dockerBaseDir);
+      this.settings.defaultBaseDir = this.dockerBaseDir;
+      logger.info('已将 Docker 基础目录赋值到设置中:', this.settings.defaultBaseDir);
     }
   }
 
@@ -42,7 +39,7 @@ class SettingsManager {
     // 默认设置
     return {
       defaultThreads: config.defaultThreads,
-      defaultDownloadDir: '',  // 空表示未设置，必须设置才能下载
+      defaultBaseDir: '',  // 基础目录，空表示未设置
       defaultSpeedLimit: config.defaultSpeedLimit,
       maxRetries: config.maxRetries,
       autoCleanTemp: true,
@@ -63,49 +60,75 @@ class SettingsManager {
   }
 
   /**
-   * 获取用户设置的下载目录
+   * 获取基础目录
    * 优先级：1. Docker环境变量 2. 用户设置 3. 空字符串
    */
-  getDownloadDir() {
+  getBaseDir() {
     // 优先使用 Docker 环境变量
-    if (this.dockerDownloadDir) {
-      return this.dockerDownloadDir;
+    if (this.dockerBaseDir) {
+      return this.dockerBaseDir;
     }
     
-    const downloadDir = this.settings.defaultDownloadDir;
-    if (!downloadDir || downloadDir.trim() === '') {
+    const baseDir = this.settings.defaultBaseDir;
+    if (!baseDir || baseDir.trim() === '') {
       return '';
     }
-    return downloadDir;
+    return baseDir;
   }
 
   /**
-   * 获取数据目录
-   * 优先级：1. Docker环境变量 2. 基于下载路径计算
+   * 获取下载目录（基础目录 + 相对路径）
+   */
+  getDownloadDir() {
+    const baseDir = this.getBaseDir();
+    if (!baseDir) {
+      return '';
+    }
+    return path.join(baseDir, this.RELATIVE_DOWNLOAD_DIR);
+  }
+
+  /**
+   * 获取数据目录（基础目录 + 相对路径）
    */
   getDataDir() {
-    // 优先使用 Docker 环境变量
-    if (this.dockerDataDir) {
-      return this.dockerDataDir;
-    }
-    
-    const downloadDir = this.getDownloadDir();
-    if (!downloadDir) {
+    const baseDir = this.getBaseDir();
+    if (!baseDir) {
       return '';
     }
-    return path.join(downloadDir, '.data');
+    return path.join(baseDir, this.RELATIVE_DATA_DIR);
   }
 
   /**
-   * 检查是否已设置下载目录
+   * 获取临时文件目录
+   */
+  getTempDir() {
+    const dataDir = this.getDataDir();
+    if (!dataDir) {
+      return '';
+    }
+    return path.join(dataDir, 'temp');
+  }
+
+  /**
+   * 检查是否已设置基础目录
    */
   hasDownloadDir() {
     // Docker 环境变量也算已设置
-    if (this.dockerDownloadDir) {
+    if (this.dockerBaseDir) {
       return true;
     }
-    const dir = this.settings.defaultDownloadDir;
+    const dir = this.settings.defaultBaseDir;
     return dir && dir.trim() !== '';
+  }
+
+  /**
+   * 获取相对路径配置（用于前端显示）
+   */
+  getRelativePaths() {
+    return {
+      downloadDir: this.RELATIVE_DOWNLOAD_DIR,
+      dataDir: this.RELATIVE_DATA_DIR
+    };
   }
 
   async updateSettings(newSettings) {

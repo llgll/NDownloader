@@ -10,10 +10,12 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # 下载文件存储目录
-      - /vol1/1000/App/NDownloader:/downloads
-      # 配置和数据持久化
-      - /vol1/1000/App/NDownloader/.data:/app/data
+      # 基础目录挂载（包含下载目录和数据目录）
+      - /vol1/1000/App/NDownloader:/vol1/1000/App/NDownloader
     environment:
       - NODE_ENV=production
       - PORT=3000
+      # 关键：配置基础目录，下载目录和数据目录将基于此目录自动计算
+      # 下载目录 = BASE_DIR + /downloads
+      # 数据目录 = BASE_DIR + /.data
+      - BASE_DIR=/vol1/1000/App/NDownloader

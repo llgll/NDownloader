@@ -27,9 +27,11 @@
             </div>
 
             <div class="form-item">
-              <label class="form-label">默认下载路径</label>
+              <label class="form-label">基础目录</label>
               <div class="form-control">
-                <n-input v-model:value="basicSettings.defaultDownloadDir" placeholder="选择默认下载路径" style="width: 300px" />
+                <n-input v-model:value="basicSettings.defaultBaseDir" placeholder="选择基础目录（下载和数据文件将存放于此）" style="width: 400px" />
+                <span class="form-hint text-muted">下载目录: {{ systemInfo.relativePaths?.downloadDir || '/downloads' }}</span>
+                <span class="form-hint text-muted">数据目录: {{ systemInfo.relativePaths?.dataDir || '/.data' }}</span>
               </div>
             </div>
 
@@ -152,12 +154,20 @@
                 <span class="info-value font-mono">20.x</span>
               </div>
               <div class="info-item">
-                <span class="info-label text-secondary">数据目录</span>
-                <span class="info-value font-mono">{{ systemInfo.dataDir || '/app/data' }}</span>
+                <span class="info-label text-secondary">基础目录</span>
+                <span class="info-value font-mono">{{ systemInfo.baseDir || '未设置' }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label text-secondary">下载目录</span>
-                <span class="info-value font-mono">{{ systemInfo.downloadDir || '/downloads' }}</span>
+                <span class="info-value font-mono">{{ systemInfo.downloadDir || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label text-secondary">数据目录</span>
+                <span class="info-value font-mono">{{ systemInfo.dataDir || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label text-secondary">临时目录</span>
+                <span class="info-value font-mono">{{ systemInfo.tempDir || '-' }}</span>
               </div>
               <div class="info-item" v-if="systemInfo.isDocker">
                 <span class="info-label text-secondary">运行环境</span>
@@ -193,7 +203,7 @@ const originalProxySettings = ref({})
 // 基本设置
 const basicSettings = ref({
   defaultThreads: 8,
-  defaultDownloadDir: '',
+  defaultBaseDir: '',  // 基础目录
   defaultSpeedLimit: 0,
   maxRetries: 3,
   autoCleanTemp: true,
@@ -217,8 +227,11 @@ const testResult = ref(null)
 
 // 系统信息
 const systemInfo = ref({
+  baseDir: '',
   dataDir: '',
   downloadDir: '',
+  tempDir: '',
+  relativePaths: {},
   isDocker: false
 })
 
@@ -239,12 +252,11 @@ const fetchBasicSettings = async () => {
     originalBasicSettings.value = JSON.parse(JSON.stringify(basicSettings.value))
     
     // 更新系统信息
-    if (res.data.downloadDir) {
-      systemInfo.value.downloadDir = res.data.downloadDir
-    }
-    if (res.data.dataDir) {
-      systemInfo.value.dataDir = res.data.dataDir
-    }
+    systemInfo.value.baseDir = res.data.baseDir || ''
+    systemInfo.value.downloadDir = res.data.downloadDir || ''
+    systemInfo.value.dataDir = res.data.dataDir || ''
+    systemInfo.value.tempDir = res.data.tempDir || ''
+    systemInfo.value.relativePaths = res.data.relativePaths || {}
     systemInfo.value.isDocker = res.data.isDocker || false
   } catch (error) {
     message.error('获取基本设置失败')
