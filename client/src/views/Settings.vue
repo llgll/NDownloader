@@ -30,8 +30,21 @@
               <label class="form-label">基础目录</label>
               <div class="form-control">
                 <n-input v-model:value="basicSettings.defaultBaseDir" placeholder="选择基础目录（下载和数据文件将存放于此）" style="width: 400px" />
-                <span class="form-hint text-muted">下载目录: {{ systemInfo.relativePaths?.downloadDir || '/downloads' }}</span>
-                <span class="form-hint text-muted">数据目录: {{ systemInfo.relativePaths?.dataDir || '/.data' }}</span>
+              </div>
+            </div>
+
+            <!-- 显示计算后的实际路径 -->
+            <div class="form-item" v-if="systemInfo.baseDir">
+              <label class="form-label"></label>
+              <div class="form-control path-display">
+                <div class="path-item">
+                  <span class="path-label">基础路径:</span>
+                  <n-tag type="info" size="small">{{ systemInfo.baseDir }}</n-tag>
+                </div>
+                <div class="path-item">
+                  <span class="path-label">默认下载地址:</span>
+                  <n-tag type="success" size="small">{{ systemInfo.downloadDir }}</n-tag>
+                </div>
               </div>
             </div>
 
@@ -425,6 +438,29 @@ onMounted(() => {
   padding: var(--spacing-lg) 0 var(--spacing-sm);
   margin-top: var(--spacing-md);
   border-top: 1px solid var(--border-color-light);
+}
+
+/* 路径显示 */
+.path-display {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border-radius: var(--border-radius-sm);
+  border: 1px dashed var(--border-color);
+}
+
+.path-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.path-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  min-width: 100px;
 }
 
 /* 系统信息 */
