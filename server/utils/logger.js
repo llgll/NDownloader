@@ -3,6 +3,9 @@
  * 格式: 时间戳 [日志级别] [模块名] [函数名:行号] 消息
  */
 
+const fs = require('fs');
+const path = require('path');
+
 const LOG_LEVELS = {
   DEBUG: 0,
   INFO: 1,
@@ -12,6 +15,41 @@ const LOG_LEVELS = {
 
 // 当前日志级别，可通过环境变量设置
 const CURRENT_LEVEL = LOG_LEVELS[process.env.LOG_LEVEL?.toUpperCase()] ?? LOG_LEVELS.INFO;
+
+// 日志文件路径
+let logFilePath = '';
+
+/**
+ * 设置日志文件路径
+ */
+function setLogFilePath(filePath) {
+  logFilePath = filePath;
+  // 确保日志目录存在
+  const logDir = path.dirname(filePath);
+  if (!fs.existsSync(logDir)) {
+    fs.mkdirSync(logDir, { recursive: true });
+  }
+}
+
+/**
+ * 获取日志文件路径
+ */
+function getLogFilePath() {
+  return logFilePath;
+}
+
+/**
+ * 写入日志到文件
+ */
+function writeToFile(formattedLog) {
+  if (!logFilePath) return;
+
+  try {
+    fs.appendFileSync(logFilePath, formattedLog + '\n', { encoding: 'utf-8' });
+  } catch (error) {
+    console.error('写入日志文件失败:', error.message);
+  }
+}
 
 class Logger {
   constructor(module) {
@@ -69,6 +107,8 @@ class Logger {
     if (level < CURRENT_LEVEL) return;
 
     const formatted = this._format(levelName, message, ...args);
+
+    // 输出到控制台
     switch (levelName) {
       case 'ERROR':
         console.error(formatted);
@@ -82,6 +122,9 @@ class Logger {
       default:
         console.log(formatted);
     }
+
+    // 写入文件
+    writeToFile(formatted);
   }
 
   /**
@@ -123,5 +166,7 @@ function createLogger(module) {
 
 module.exports = {
   createLogger,
-  LOG_LEVELS
+  LOG_LEVELS,
+  setLogFilePath,
+  getLogFilePath
 };

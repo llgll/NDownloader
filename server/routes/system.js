@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const SystemController = require('../controller/systemController');
+const SystemController = require('../controller/system-controller');
 
 // 获取磁盘信息
 router.get('/disk', SystemController.getDiskInfo);
@@ -19,5 +19,8 @@ router.delete('/logs', SystemController.clearLogs);
 
 // 获取系统状态
 router.get('/status', SystemController.getSystemStatus);
+
+// SSE 日志流
+router.get('/logs/stream', SystemController.getLogsStream);
 
 module.exports = router;

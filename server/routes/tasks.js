@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const TaskController = require('../controller/taskController');
+const TaskController = require('../controller/task-controller');
 
 // 获取所有任务
 router.get('/', TaskController.getTasks);
@@ -31,6 +31,9 @@ router.post('/batch-delete', TaskController.batchDeleteTasks);
 
 // 批量暂停任务
 router.post('/batch-pause', TaskController.batchPauseTasks);
+
+// 重新开始任务
+router.post('/:id/restart', TaskController.restartTask);
 
 // 获取任务进度（SSE实时推送）
 router.get('/:id/progress', TaskController.getTaskProgress);

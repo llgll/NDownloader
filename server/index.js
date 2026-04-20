@@ -7,8 +7,9 @@ const config = require('./config');
 const taskRoutes = require('./routes/tasks');
 const systemRoutes = require('./routes/system');
 const proxyRoutes = require('./routes/proxy');
-const downloadManager = require('./core/downloadManager');
-const settingsManager = require('./core/settingsManager');
+const downloadManager = require('./core/download-manager');
+const settingsManager = require('./core/settings-manager');
+const { setLogFilePath } = require('./utils/logger');
 
 const app = express();
 
@@ -61,9 +62,14 @@ async function init() {
       await fs.ensureDir(dir);
     }
 
+    // 设置日志文件路径
+    const logFilePath = path.join(settingsManager.getLogDir(), 'app.log');
+    setLogFilePath(logFilePath);
+
     console.log('下载目录:', settingsManager.getDownloadDir());
     console.log('数据目录:', settingsManager.getDataDir());
     console.log('日志目录:', settingsManager.getLogDir());
+    console.log('日志文件:', logFilePath);
 
     // 加载未完成的任务
     await downloadManager.loadTasks();

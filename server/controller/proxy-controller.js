@@ -2,7 +2,7 @@
  * 代理控制器 - 处理代理相关 HTTP 请求
  */
 
-const ProxyService = require('../service/proxyService');
+const ProxyService = require('../service/proxy-service');
 const ResponseUtil = require('../utils/response');
 
 class ProxyController {

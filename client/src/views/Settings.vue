@@ -30,7 +30,7 @@
               <label class="form-label">基础目录</label>
               <div class="form-control">
                 <n-input :value="systemInfo.baseDir || '未设置'" disabled style="width: 400px" />
-                <span class="form-hint text-muted">Docker 环境变量 BASE_DIR</span>
+                <span class="form-hint text-muted"></span>
               </div>
             </div>
 

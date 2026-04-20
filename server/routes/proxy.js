@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const ProxyController = require('../controller/proxyController');
+const ProxyController = require('../controller/proxy-controller');
 
 // 测试代理连接
 router.post('/test', ProxyController.testProxy);

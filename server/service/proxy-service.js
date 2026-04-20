@@ -6,7 +6,7 @@ const axios = require('axios');
 const { HttpProxyAgent } = require('http-proxy-agent');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 const { SocksProxyAgent } = require('socks-proxy-agent');
-const settingsManager = require('../core/settingsManager');
+const settingsManager = require('../core/settings-manager');
 
 class ProxyService {
   /**

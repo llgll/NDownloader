@@ -14,6 +14,7 @@
           v-if="task && (task.status === 'paused' || task.status === 'failed')"
           type="primary"
           size="small"
+          :loading="btnLoading.resume"
           @click="handleResume"
         >
           <template #icon>
@@ -25,6 +26,7 @@
           v-if="task && task.status === 'downloading'"
           type="warning"
           size="small"
+          :loading="btnLoading.pause"
           @click="handlePause"
         >
           <template #icon>
@@ -36,6 +38,7 @@
           v-if="task && (task.status === 'completed' || task.status === 'failed')"
           type="primary"
           size="small"
+          :loading="btnLoading.restart"
           @click="handleRestart"
         >
           <template #icon>
@@ -46,6 +49,7 @@
         <n-button
           type="error"
           size="small"
+          :loading="btnLoading.delete"
           @click="handleDelete"
         >
           <template #icon>
@@ -224,7 +228,7 @@ import {
   ChevronDownOutline
 } from '@vicons/ionicons5'
 import { useTasksStore } from '../stores/tasks'
-import { getTaskDetail } from '../api/tasks'
+import { getTaskDetail, restartTask } from '../api/tasks'
 
 const route = useRoute()
 const router = useRouter()
@@ -236,6 +240,12 @@ const loading = ref(true)
 const error = ref(null)
 const sseConnection = ref(null)
 const chunksExpanded = ref(false)
+const btnLoading = ref({
+  resume: false,
+  pause: false,
+  restart: false,
+  delete: false
+})
 
 // 切换分片详情展开/折叠
 const toggleChunksExpand = () => {
@@ -243,7 +253,7 @@ const toggleChunksExpand = () => {
 }
 
 // 获取任务详情
-const fetchTaskDetail = async () => {
+const fetchTaskDetail = async (showLoading = true) => {
   const taskId = route.params.id
   if (!taskId) {
     error.value = '任务ID不能为空'
@@ -251,7 +261,9 @@ const fetchTaskDetail = async () => {
     return
   }
 
-  loading.value = true
+  if (showLoading) {
+    loading.value = true
+  }
   error.value = null
 
   try {
@@ -268,7 +280,9 @@ const fetchTaskDetail = async () => {
   } catch (err) {
     error.value = err.message || '获取任务详情失败'
   } finally {
-    loading.value = false
+    if (showLoading) {
+      loading.value = false
+    }
   }
 }
 
@@ -312,55 +326,56 @@ const goBack = () => {
 
 // 继续任务
 const handleResume = async () => {
+  btnLoading.value.resume = true
   try {
     await tasksStore.resume(task.value.id)
     message.success('任务已开始')
-    fetchTaskDetail()
+    await fetchTaskDetail(false)
   } catch (err) {
     message.error('操作失败: ' + err.message)
+  } finally {
+    btnLoading.value.resume = false
   }
 }
 
 // 暂停任务
 const handlePause = async () => {
+  btnLoading.value.pause = true
   try {
     await tasksStore.pause(task.value.id)
     message.success('任务已暂停')
-    fetchTaskDetail()
+    await fetchTaskDetail(false)
   } catch (err) {
     message.error('操作失败: ' + err.message)
+  } finally {
+    btnLoading.value.pause = false
   }
 }
 
 // 重新开始任务
 const handleRestart = async () => {
+  btnLoading.value.restart = true
   try {
-    await tasksStore.remove(task.value.id, false)
-    await tasksStore.addTask({
-      url: task.value.url,
-      filename: task.value.filename,
-      savePath: task.value.savePath,
-      fileInfo: {
-        filename: task.value.filename,
-        totalSize: task.value.totalSize,
-        supportsRange: true
-      }
-    })
+    await restartTask(task.value.id)
     message.success('任务已重新开始')
-    router.push('/tasks')
+    await fetchTaskDetail(false)
   } catch (err) {
     message.error('操作失败: ' + err.message)
+  } finally {
+    btnLoading.value.restart = false
   }
 }
 
 // 删除任务
 const handleDelete = async () => {
+  btnLoading.value.delete = true
   try {
     await tasksStore.remove(task.value.id, false)
     message.success('任务已删除')
     router.push('/tasks')
   } catch (err) {
     message.error('删除失败: ' + err.message)
+    btnLoading.value.delete = false
   }
 }
 
@@ -523,6 +538,7 @@ onUnmounted(() => {
   flex: 1;
   overflow-y: auto;
   width: 100%;
+  background: var(--content-bg);
 }
 
 /* n-card 样式覆盖 */

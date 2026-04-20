@@ -2,8 +2,8 @@ const fs = require('fs-extra');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const config = require('../config');
-const DownloadTask = require('./downloadTask');
-const settingsManager = require('./settingsManager');
+const DownloadTask = require('./download-task');
+const settingsManager = require('./settings-manager');
 const { createLogger } = require('../utils/logger');
 const logger = createLogger('DownloadManager');
 
@@ -321,6 +321,51 @@ class DownloadManager {
   // 获取总任务数
   getTotalTaskCount() {
     return this.tasks.size;
+  }
+
+  // 重新开始任务（保留原ID，重置状态）
+  async restartTask(id) {
+    const task = this.tasks.get(id);
+    if (!task) {
+      logger.error('重新开始任务失败, 任务不存在, 任务ID:', id);
+      throw new Error('任务不存在');
+    }
+
+    logger.info('开始重新开始任务, 任务ID:', id, '当前状态:', task.status);
+
+    // 如果正在下载，先暂停
+    if (task.status === 'downloading') {
+      logger.info('任务正在下载, 先执行暂停, 任务ID:', id);
+      await task.pause();
+    }
+
+    // 清理临时文件
+    await task.cleanup(true);
+    logger.info('已清理临时文件, 任务ID:', id);
+
+    // 重置任务状态
+    task.status = 'waiting';
+    task.progress = 0;
+    task.downloadedSize = 0;
+    task.speed = 0;
+    task.chunks = [];
+    task.error = null;
+
+    // 重新初始化（获取文件信息）
+    logger.info('重新初始化任务, 任务ID:', id);
+    await task.init();
+
+    // 保存进度
+    await task.saveProgress();
+    logger.info('任务已重置并保存, 任务ID:', id);
+
+    // 尝试开始任务
+    if (this.runningCount < this.maxConcurrent) {
+      logger.info('自动开始重新开始的任务, 任务ID:', id);
+      this.startTask(id);
+    }
+
+    return task.toJSON();
   }
 }
 

@@ -43,3 +43,7 @@ export const batchDeleteTasks = (ids, deleteFile = false) => {
 export const batchPauseTasks = (ids) => {
   return request.post('/tasks/batch-pause', { ids })
 }
+
+export const restartTask = (id) => {
+  return request.post(`/tasks/${id}/restart`)
+}

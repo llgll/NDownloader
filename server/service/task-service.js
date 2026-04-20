@@ -2,7 +2,7 @@
  * 任务服务层 - 处理任务相关业务逻辑
  */
 
-const downloadManager = require('../core/downloadManager');
+const downloadManager = require('../core/download-manager');
 const { createLogger } = require('../utils/logger');
 const logger = createLogger('TaskService');
 
@@ -205,6 +205,21 @@ class TaskService {
       logger.warn('获取任务实例失败, 任务不存在, 任务ID:', id);
     }
     return instance;
+  }
+
+  /**
+   * 重新开始任务（保留原ID）
+   */
+  static async restartTask(id) {
+    logger.info('重新开始任务, 任务ID:', id);
+    try {
+      const task = await downloadManager.restartTask(id);
+      logger.info('重新开始任务成功, 任务ID:', id);
+      return task;
+    } catch (error) {
+      logger.error('重新开始任务失败, 任务ID:', id, '错误:', error.message);
+      throw error;
+    }
   }
 }
 

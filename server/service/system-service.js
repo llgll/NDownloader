@@ -5,8 +5,8 @@
 const path = require('path');
 const fs = require('fs-extra');
 const config = require('../config');
-const settingsManager = require('../core/settingsManager');
-const downloadManager = require('../core/downloadManager');
+const settingsManager = require('../core/settings-manager');
+const downloadManager = require('../core/download-manager');
 const { createLogger } = require('../utils/logger');
 const logger = createLogger('SystemService');
 
@@ -93,7 +93,7 @@ class SystemService {
    * 获取日志
    */
   static async getLogs(lines = 100) {
-    logger.info('开始获取日志, 请求行数:', lines);
+    //logger.info('开始获取日志, 请求行数:', lines);
     const logPath = path.join(settingsManager.getLogDir(), 'app.log');
 
     if (!await fs.pathExists(logPath)) {
@@ -103,7 +103,7 @@ class SystemService {
 
     const content = await fs.readFile(logPath, 'utf-8');
     const logLines = content.split('\n').filter(line => line.trim()).slice(-lines);
-    logger.info('日志获取成功, 返回行数:', logLines.length);
+    //logger.info('日志获取成功, 返回行数:', logLines.length);
     return logLines;
   }
 

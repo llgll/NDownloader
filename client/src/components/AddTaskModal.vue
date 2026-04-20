@@ -22,14 +22,18 @@
           placeholder="支持批量添加，每行一个链接"
           :rows="4"
         />
-        <template #feedback>
-          <n-text type="error" style="font-size: 12px;">
-            <n-icon size="12" style="margin-right: 4px;"><WarningOutline /></n-icon>
-            文件名自动生成，如果文件名已存在，系统会自动添加时间戳后缀。
-            <br>
-            <n-icon size="12" style="margin-right: 4px;"><WarningOutline /></n-icon>
-            例如：example.txt → example_20240115143025.txt
+        
+      </n-form-item>
 
+      <n-form-item label="名称" path="filename">
+        <n-input
+          v-model:value="formData.filename"
+          placeholder="留空自动生成文件名"
+          clearable
+        />
+        <template #feedback>
+          <n-text depth="3" style="font-size: 12px;">
+            留空时从链接自动提取文件名，可自定义修改(重名会自动添加时间戳后缀)
           </n-text>
         </template>
       </n-form-item>
@@ -50,7 +54,24 @@
         </n-input-group>
         <template #feedback>
           <n-text depth="3" style="font-size: 12px;">
-            默认为全局设置的下载路径，可修改为子目录如: videos/music
+            基础目录: {{ baseDir || '未设置' }} 
+          </n-text>
+
+
+          <n-text depth="3" style="font-size: 12px;">
+            /{{ formData.savePath || '未设置' }}
+          </n-text>
+        </template>
+      </n-form-item>
+
+      <n-form-item label="代理" path="useProxy">
+        <n-switch v-model:value="formData.useProxy">
+          <template #checked></template>
+          <template #unchecked></template>
+        </n-switch>
+        <template #feedback>
+          <n-text depth="3" style="font-size: 12px;">
+            开启后将使用系统设置的代理配置
           </n-text>
         </template>
       </n-form-item>
@@ -82,7 +103,9 @@ const emit = defineEmits(['update:show', 'success'])
 const message = useMessage()
 const formRef = ref(null)
 const submitting = ref(false)
+const baseDir = ref('')
 const defaultDownloadDir = ref('')
+const relativeDownloadDir = ref('downloads')
 
 const showModal = computed({
   get: () => props.show,
@@ -95,6 +118,7 @@ const formData = ref({
   filename: '',
   threads: 8,
   speedLimit: 0,
+  useProxy: false,
   proxyType: 'global',
   proxy: {
     type: 'http',
@@ -109,10 +133,13 @@ const formData = ref({
 const fetchDefaultDownloadDir = async () => {
   try {
     const res = await getSettings()
-    defaultDownloadDir.value = res.data?.defaultDownloadDir || ''
-    // 只有当保存路径为空时，才设置默认路径
+    baseDir.value = res.data?.baseDir || ''
+    defaultDownloadDir.value = res.data?.downloadDir || ''
+    // 获取相对路径，默认为 'downloads'
+    relativeDownloadDir.value = res.data?.relativePaths?.downloadDir || 'downloads'
+    // 只有当保存路径为空时，才设置默认路径（使用相对路径）
     if (!formData.value.savePath) {
-      formData.value.savePath = defaultDownloadDir.value
+      formData.value.savePath = relativeDownloadDir.value
     }
   } catch (error) {
     console.error('获取默认下载路径失败:', error)
@@ -121,13 +148,20 @@ const fetchDefaultDownloadDir = async () => {
 
 // 恢复默认路径
 const resetToDefaultPath = () => {
-  formData.value.savePath = defaultDownloadDir.value
+  formData.value.savePath = relativeDownloadDir.value
   message.success('已恢复默认路径')
 }
 
 // 组件挂载时获取默认路径
 onMounted(() => {
   fetchDefaultDownloadDir()
+})
+
+// 监听弹窗显示状态，打开时重新获取默认路径
+watch(() => props.show, (newVal) => {
+  if (newVal) {
+    fetchDefaultDownloadDir()
+  }
 })
 
 const rules = {
@@ -162,8 +196,7 @@ const handleSubmit = async () => {
       filename: formData.value.filename || undefined,
       threads: formData.value.threads,
       speedLimit: formData.value.speedLimit,
-      proxy: formData.value.proxyType === 'custom' ? formData.value.proxy :
-             formData.value.proxyType === 'none' ? { enabled: false } : undefined
+      proxy: formData.value.useProxy ? undefined : { enabled: false }
     }
 
     if (urls.length === 1) {
@@ -189,6 +222,7 @@ const handleSubmit = async () => {
       filename: '',
       threads: 8,
       speedLimit: 0,
+      useProxy: false,
       proxyType: 'global',
       proxy: {
         type: 'http',
@@ -209,10 +243,10 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-/* 设置模态框宽度 */
-.add-task-modal :deep(.n-card) {
-  width: 480px !important;
-  max-width: 90vw;
+/* 设置模态框样式 */
+.add-task-modal :deep(.n-modal-content) {
+  border-radius: var(--spacing-md);
+  overflow: hidden;
 }
 .add-task-form{
   padding: var(--spacing-md) 0;
@@ -220,7 +254,7 @@ const handleSubmit = async () => {
 
 /* ==================== 移动端适配 ==================== */
 @media screen and (max-width: 768px) {
-  .add-task-modal :deep(.n-card) {
+  .add-task-modal :deep(.n-modal-content) {
     width: 90vw !important;
   }
 
@@ -240,7 +274,7 @@ const handleSubmit = async () => {
 }
 
 @media screen and (max-width: 480px) {
-  .add-task-modal :deep(.n-card) {
+  .add-task-modal :deep(.n-modal-content) {
     width: 95vw !important;
   }
 

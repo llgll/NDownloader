@@ -2,7 +2,7 @@
  * 任务控制器 - 处理任务相关 HTTP 请求
  */
 
-const TaskService = require('../service/taskService');
+const TaskService = require('../service/task-service');
 const ResponseUtil = require('../utils/response');
 const { createLogger } = require('../utils/logger');
 const logger = createLogger('TaskController');
@@ -50,20 +50,21 @@ class TaskController {
     logger.info('收到创建任务请求, 请求体:', { url: req.body.url, filename: req.body.filename });
     try {
       // 1. 参数校验
-      const { url, filename, savePath, threads, fileInfo } = req.body;
+      const { url, filename, savePath, threads, fileInfo, proxy } = req.body;
       if (!url) {
         logger.warn('创建任务失败, 下载链接为空');
         return ResponseUtil.badRequest(res, '下载链接不能为空');
       }
 
       // 2. 创建任务（只创建记录，不等待下载完成）
-      logger.info('开始创建任务, URL:', url);
+      logger.info('开始创建任务, URL:', url, '自定义文件名:', filename || '未指定', '代理:', proxy || '使用系统设置');
       const task = await TaskService.createTask({
         url,
         filename,
         savePath,
         threads: threads || 8,
-        fileInfo
+        fileInfo,
+        proxy
       });
 
       // 3. 异步启动下载（不等待）
@@ -94,7 +95,7 @@ class TaskController {
         return ResponseUtil.badRequest(res, '下载链接列表不能为空');
       }
 
-      logger.info('批量创建任务, URL数量:', urls.length);
+      logger.info('批量创建任务, URL数量:', urls.length, '公共选项:', Object.keys(commonOptions));
 
       // 2. 批量创建任务
       const tasks = await TaskService.batchCreateTasks(urls, commonOptions);
@@ -220,7 +221,23 @@ class TaskController {
   }
 
   /**
-   * 获取任务进度（SSE 事件驱动推送）
+   * 重新开始任务
+   */
+  static async restartTask(req, res) {
+    const taskId = req.params.id;
+    logger.info('收到重新开始任务请求, 任务ID:', taskId);
+    try {
+      const task = await TaskService.restartTask(taskId);
+      logger.info('重新开始任务成功, 任务ID:', taskId);
+      return ResponseUtil.success(res, task);
+    } catch (error) {
+      logger.error('重新开始任务失败, 任务ID:', taskId, '错误:', error.message);
+      return ResponseUtil.error(res, error.message);
+    }
+  }
+
+  /**
+   * 获取任务进度（SSE 事件驱动推送，带节流）
    */
   static getTaskProgress(req, res) {
     const taskId = req.params.id;
@@ -240,7 +257,13 @@ class TaskController {
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no'); // 禁用 Nginx 缓冲
 
-    // 发送初始数据
+    // 节流控制：每 200ms 最多推送一次
+    const THROTTLE_INTERVAL = 200;
+    let lastPushTime = 0;
+    let pendingData = null;
+    let throttleTimer = null;
+
+    // 发送进度数据
     const sendProgress = (data = null) => {
       try {
         const progressData = data || {
@@ -257,12 +280,44 @@ class TaskController {
       }
     };
 
+    // 节流推送函数
+    const throttledSendProgress = (data) => {
+      const now = Date.now();
+
+      // 如果有待发送的数据，更新它
+      pendingData = data;
+
+      // 检查是否满足节流间隔
+      if (now - lastPushTime >= THROTTLE_INTERVAL) {
+        // 立即发送
+        sendProgress(pendingData);
+        lastPushTime = now;
+        pendingData = null;
+
+        // 清除待处理的定时器
+        if (throttleTimer) {
+          clearTimeout(throttleTimer);
+          throttleTimer = null;
+        }
+      } else if (!throttleTimer) {
+        // 设置定时器，在间隔结束后发送
+        throttleTimer = setTimeout(() => {
+          if (pendingData) {
+            sendProgress(pendingData);
+            lastPushTime = Date.now();
+            pendingData = null;
+          }
+          throttleTimer = null;
+        }, THROTTLE_INTERVAL - (now - lastPushTime));
+      }
+    };
+
     // 立即发送一次当前状态
     sendProgress();
 
-    // 监听进度事件（数据块下载时触发，约每秒多次）
+    // 监听进度事件（带节流）
     const onProgress = (data) => {
-      sendProgress({
+      throttledSendProgress({
         progress: data.progress,
         speed: data.speed,
         downloadedSize: data.downloadedSize,
@@ -272,9 +327,14 @@ class TaskController {
       });
     };
 
-    // 监听状态变化事件
+    // 监听状态变化事件（状态变化立即推送，不节流）
     const onStatusChange = (status) => {
       logger.info('SSE状态变更, 任务ID:', taskId, '新状态:', status);
+      // 清除节流定时器，立即发送
+      if (throttleTimer) {
+        clearTimeout(throttleTimer);
+        throttleTimer = null;
+      }
       sendProgress({
         progress: task.progress,
         speed: task.speed,
@@ -283,6 +343,7 @@ class TaskController {
         status: status,
         chunks: task.chunks
       });
+      lastPushTime = Date.now();
     };
 
     // 注册事件监听
@@ -293,6 +354,9 @@ class TaskController {
     req.on('close', () => {
       task.off('progress', onProgress);
       task.off('statusChange', onStatusChange);
+      if (throttleTimer) {
+        clearTimeout(throttleTimer);
+      }
       logger.info('SSE客户端断开连接, 任务ID:', taskId);
     });
 
@@ -300,9 +364,12 @@ class TaskController {
       logger.error('SSE连接错误, 任务ID:', taskId, '错误:', err.message);
       task.off('progress', onProgress);
       task.off('statusChange', onStatusChange);
+      if (throttleTimer) {
+        clearTimeout(throttleTimer);
+      }
     });
 
-    logger.info('SSE客户端连接成功, 任务ID:', taskId);
+    logger.info('SSE客户端连接成功, 任务ID:', taskId, '节流间隔:', THROTTLE_INTERVAL + 'ms');
   }
 }
 
