@@ -48,37 +48,53 @@ app.use((err, req, res, next) => {
 // 初始化
 async function init() {
   try {
-    // 确保应用数据目录存在（存储设置和日志）
-    await fs.ensureDir(settingsManager.appDataDir);
+    // 创建所有必要的目录
+    const dirs = [
+      settingsManager.getDownloadDir(),
+      settingsManager.getDataDir(),
+      settingsManager.getTasksDir(),
+      settingsManager.getTempDir(),
+      settingsManager.getLogDir()
+    ];
 
-    // 如果用户已设置下载目录，则创建相关目录
-    if (settingsManager.hasDownloadDir()) {
-      const userDownloadDir = settingsManager.getDownloadDir();
-      const userDataDir = settingsManager.getDataDir();
-
-      console.log('用户下载目录:', userDownloadDir);
-      console.log('用户数据目录:', userDataDir);
-
-      await fs.ensureDir(userDownloadDir);
-      await fs.ensureDir(userDataDir);
-      await fs.ensureDir(path.join(userDataDir, 'tasks'));
-      await fs.ensureDir(path.join(userDataDir, 'temp'));
-
-      // 加载未完成的任务
-      await downloadManager.loadTasks();
-    } else {
-      console.log('警告: 未设置下载目录，请在系统设置中配置下载路径');
+    for (const dir of dirs) {
+      await fs.ensureDir(dir);
     }
+
+    console.log('下载目录:', settingsManager.getDownloadDir());
+    console.log('数据目录:', settingsManager.getDataDir());
+    console.log('日志目录:', settingsManager.getLogDir());
+
+    // 加载未完成的任务
+    await downloadManager.loadTasks();
 
     // 启动服务器
     const PORT = config.port;
     app.listen(PORT, () => {
+      // 获取目录信息
+      const baseDir = settingsManager.getBaseDir();
+      const downloadDir = settingsManager.getDownloadDir();
+      const dataDir = settingsManager.getDataDir();
+
+      // 确定配置来源
+      let configSource = '默认配置';
+      if (process.env.BASE_DIR) {
+        configSource = '环境变量 (BASE_DIR)';
+      } else {
+        configSource = '配置文件 (config.js)';
+      }
+
       console.log(`
 ╔════════════════════════════════════════════════════════╗
 ║                                                        ║
 ║   NDownloader - NAS网页下载器                          ║
 ║   服务已启动，访问 http://localhost:${PORT}               ║
 ║                                                        ║
+╠════════════════════════════════════════════════════════╣
+║   配置来源: ${configSource.padEnd(45)}║
+║   基础目录: ${baseDir.padEnd(45)}║
+║   下载目录: ${downloadDir.padEnd(45)}║
+║   数据目录: ${dataDir.padEnd(45)}║
 ╚════════════════════════════════════════════════════════╝
       `);
     });

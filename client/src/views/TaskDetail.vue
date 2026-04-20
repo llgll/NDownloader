@@ -466,7 +466,9 @@ onUnmounted(() => {
 .task-detail-page {
   height: 100%;
   background: var(--content-bg);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* 页面头部 */
@@ -477,9 +479,7 @@ onUnmounted(() => {
   padding: var(--spacing-sml) var(--spacing-lg);
   background: var(--toolbar-bg);
   border-bottom: 1px solid var(--border-color);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+  flex-shrink: 0;
 }
 
 .page-title {
@@ -504,6 +504,8 @@ onUnmounted(() => {
   padding: var(--spacing-xl);
   gap: var(--spacing-md);
   color: var(--text-secondary);
+  flex: 1;
+  overflow-y: auto;
 }
 
 .error-state {
@@ -518,6 +520,9 @@ onUnmounted(() => {
   gap: var(--spacing-lg);
   max-width: 1200px;
   margin: 0 auto;
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
 }
 
 /* n-card 样式覆盖 */

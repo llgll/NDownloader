@@ -87,27 +87,27 @@
     <div class="task-body">
       <!-- 移动端筛选按钮 - 始终显示 -->
       <div class="mobile-filter-buttons mobile-container">
-        <n-button
+        <button
           class="filter-btn"
-          :type="currentFilter === 'all' ? 'primary' : 'default'"
+          :class="{ active: currentFilter === 'all' }"
           @click="setFilter('all')"
         >
           全部
-        </n-button>
-        <n-button
+        </button>
+        <button
           class="filter-btn"
-          :type="currentFilter === 'downloading' ? 'primary' : 'default'"
+          :class="{ active: currentFilter === 'downloading' }"
           @click="setFilter('downloading')"
         >
           下载中
-        </n-button>
-        <n-button
+        </button>
+        <button
           class="filter-btn"
-          :type="currentFilter === 'completed' ? 'primary' : 'default'"
+          :class="{ active: currentFilter === 'completed' }"
           @click="setFilter('completed')"
         >
           已完成
-        </n-button>
+        </button>
       </div>
 
       <!-- 有任务时显示表格 -->
@@ -663,6 +663,26 @@ const handleAddSuccess = () => {
 
 .filter-btn {
   flex: 1;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  background-color: #e0e0e0;
+  color: #333;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: var(--spacing-md);
+}
+
+.filter-btn.active {
+  background-color: #000;
+  color: #fff;
+  font-weight: 600;
+}
+
+.filter-btn:active {
+  opacity: 0.8;
 }
 
 /* 表格包装器 - 只有这里有滚动条 */

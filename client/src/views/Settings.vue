@@ -29,22 +29,16 @@
             <div class="form-item">
               <label class="form-label">基础目录</label>
               <div class="form-control">
-                <n-input v-model:value="basicSettings.defaultBaseDir" placeholder="选择基础目录（下载和数据文件将存放于此）" style="width: 400px" />
+                <n-input :value="systemInfo.baseDir || '未设置'" disabled style="width: 400px" />
+                <span class="form-hint text-muted">Docker 环境变量 BASE_DIR</span>
               </div>
             </div>
 
-            <!-- 显示计算后的实际路径 -->
-            <div class="form-item" v-if="systemInfo.baseDir">
-              <label class="form-label"></label>
-              <div class="form-control path-display">
-                <div class="path-item">
-                  <span class="path-label">基础路径:</span>
-                  <n-tag type="info" size="small">{{ systemInfo.baseDir }}</n-tag>
-                </div>
-                <div class="path-item">
-                  <span class="path-label">默认下载地址:</span>
-                  <n-tag type="success" size="small">{{ systemInfo.downloadDir }}</n-tag>
-                </div>
+            <div class="form-item">
+              <label class="form-label">默认下载目录</label>
+              <div class="form-control">
+                <n-input v-model:value="basicSettings.defaultDownloadDir" placeholder="输入相对路径，如: downloads" style="width: 200px" />
+                <span class="form-hint text-muted">相对于基础目录的路径</span>
               </div>
             </div>
 
@@ -216,7 +210,8 @@ const originalProxySettings = ref({})
 // 基本设置
 const basicSettings = ref({
   defaultThreads: 8,
-  defaultBaseDir: '',  // 基础目录
+  defaultBaseDir: '',  // 基础目录（只读，从环境变量获取）
+  defaultDownloadDir: 'downloads',  // 默认下载目录（相对路径，可修改）
   defaultSpeedLimit: 0,
   maxRetries: 3,
   autoCleanTemp: true,

@@ -15,10 +15,8 @@ class SystemService {
    * 获取磁盘信息
    */
   static async getDiskInfo() {
-    // 使用用户设置的下载目录，如果未设置则使用默认路径
-    const downloadDir = settingsManager.hasDownloadDir() 
-      ? settingsManager.getDownloadDir() 
-      : config.downloadDir;
+    // 从 settingsManager 获取下载目录
+    const downloadDir = settingsManager.getDownloadDir();
     logger.info('开始获取磁盘信息, 路径:', downloadDir);
     try {
       // 使用 Node.js 内置的 fs.statfs (Node.js 18+)
@@ -96,7 +94,7 @@ class SystemService {
    */
   static async getLogs(lines = 100) {
     logger.info('开始获取日志, 请求行数:', lines);
-    const logPath = path.join(settingsManager.appDataDir, 'app.log');
+    const logPath = path.join(settingsManager.getLogDir(), 'app.log');
 
     if (!await fs.pathExists(logPath)) {
       logger.warn('日志文件不存在, 路径:', logPath);
@@ -114,7 +112,7 @@ class SystemService {
    */
   static async clearLogs() {
     logger.info('开始清空日志');
-    const logPath = path.join(settingsManager.appDataDir, 'app.log');
+    const logPath = path.join(settingsManager.getLogDir(), 'app.log');
     await fs.writeFile(logPath, '');
     logger.info('日志清空成功, 文件:', logPath);
     return true;
