@@ -153,11 +153,15 @@
               </div>
               <div class="info-item">
                 <span class="info-label text-secondary">数据目录</span>
-                <span class="info-value font-mono">/app/data</span>
+                <span class="info-value font-mono">{{ systemInfo.dataDir || '/app/data' }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label text-secondary">下载目录</span>
-                <span class="info-value font-mono">/downloads</span>
+                <span class="info-value font-mono">{{ systemInfo.downloadDir || '/downloads' }}</span>
+              </div>
+              <div class="info-item" v-if="systemInfo.isDocker">
+                <span class="info-label text-secondary">运行环境</span>
+                <n-tag type="success" size="small">Docker</n-tag>
               </div>
             </div>
           </div>
@@ -211,6 +215,13 @@ const savingProxy = ref(false)
 const testing = ref(false)
 const testResult = ref(null)
 
+// 系统信息
+const systemInfo = ref({
+  dataDir: '',
+  downloadDir: '',
+  isDocker: false
+})
+
 // 计算是否修改
 const basicChanged = computed(() => {
   return JSON.stringify(basicSettings.value) !== JSON.stringify(originalBasicSettings.value)
@@ -226,6 +237,15 @@ const fetchBasicSettings = async () => {
     const res = await getSettings()
     basicSettings.value = { ...basicSettings.value, ...res.data }
     originalBasicSettings.value = JSON.parse(JSON.stringify(basicSettings.value))
+    
+    // 更新系统信息
+    if (res.data.downloadDir) {
+      systemInfo.value.downloadDir = res.data.downloadDir
+    }
+    if (res.data.dataDir) {
+      systemInfo.value.dataDir = res.data.dataDir
+    }
+    systemInfo.value.isDocker = res.data.isDocker || false
   } catch (error) {
     message.error('获取基本设置失败')
   }

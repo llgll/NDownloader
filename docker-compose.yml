@@ -2,10 +2,11 @@ version: '3.8'
 
 services:
   ndownloader:
-    build: .
-    image: 你的用户名/ndownloader:latest
+    image: llgll/ndownloader:latest
     container_name: ndownloader
     restart: always
+    privileged: true     # 特权模式
+    user: "0:0"          # 以 root 运行（解决飞牛OS权限关键）
     ports:
       - "3000:3000"
     volumes:
@@ -16,5 +17,3 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-
-# 使用默认网络，无需额外配置

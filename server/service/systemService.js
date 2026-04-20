@@ -58,8 +58,17 @@ class SystemService {
   static getSettings() {
     logger.info('开始获取系统设置');
     const settings = settingsManager.getSettings();
-    logger.info('系统设置获取成功, autoCleanTemp:', settings.autoCleanTemp);
-    return settings;
+    
+    // 添加实际的下载目录和数据目录信息（用于前端显示）
+    const enrichedSettings = {
+      ...settings,
+      downloadDir: settingsManager.getDownloadDir(),
+      dataDir: settingsManager.getDataDir(),
+      isDocker: !!process.env.DOWNLOAD_DIR // 如果有 DOWNLOAD_DIR 环境变量，说明是 Docker 环境
+    };
+    
+    logger.info('系统设置获取成功, autoCleanTemp:', settings.autoCleanTemp, '下载目录:', enrichedSettings.downloadDir);
+    return enrichedSettings;
   }
 
   /**
