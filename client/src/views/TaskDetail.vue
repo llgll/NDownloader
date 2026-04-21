@@ -2,7 +2,7 @@
   <div class="task-detail-page">
     <!-- 页面头部 -->
     <div class="page-header">
-      <n-button quaternary @click="goBack">
+      <n-button strong secondary round @click="goBack">
         <template #icon>
           <n-icon><ArrowBackOutline /></n-icon>
         </template>
@@ -12,8 +12,9 @@
       <div class="header-actions">
         <n-button
           v-if="task && (task.status === 'paused' || task.status === 'failed')"
-          type="primary"
-          size="small"
+          strong
+          secondary
+          round
           :loading="btnLoading.resume"
           @click="handleResume"
         >
@@ -24,8 +25,9 @@
         </n-button>
         <n-button
           v-if="task && task.status === 'downloading'"
-          type="warning"
-          size="small"
+          strong
+          secondary
+          round
           :loading="btnLoading.pause"
           @click="handlePause"
         >
@@ -36,8 +38,9 @@
         </n-button>
         <n-button
           v-if="task && (task.status === 'completed' || task.status === 'failed')"
-          type="primary"
-          size="small"
+          strong
+          secondary
+          round
           :loading="btnLoading.restart"
           @click="handleRestart"
         >
@@ -47,10 +50,12 @@
           重新开始
         </n-button>
         <n-button
-          type="error"
-          size="small"
+          strong
+          secondary
+          round
           :loading="btnLoading.delete"
           @click="handleDelete"
+          type="error"
         >
           <template #icon>
             <n-icon><TrashOutline /></n-icon>
@@ -72,7 +77,7 @@
         <AlertCircleOutline />
       </n-icon>
       <p>{{ error }}</p>
-      <n-button @click="fetchTaskDetail">重试</n-button>
+      <n-button strong secondary round @click="fetchTaskDetail">重试</n-button>
     </div>
 
     <!-- 任务详情内容 -->
@@ -217,7 +222,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMessage } from 'naive-ui'
+import { useMessage, useDialog } from 'naive-ui'
 import {
   ArrowBackOutline,
   PlayOutline,
@@ -233,6 +238,7 @@ import { getTaskDetail, restartTask } from '../api/tasks'
 const route = useRoute()
 const router = useRouter()
 const message = useMessage()
+const dialog = useDialog()
 const tasksStore = useTasksStore()
 
 const task = ref(null)
@@ -367,16 +373,34 @@ const handleRestart = async () => {
 }
 
 // 删除任务
-const handleDelete = async () => {
-  btnLoading.value.delete = true
-  try {
-    await tasksStore.remove(task.value.id, false)
-    message.success('任务已删除')
-    router.push('/tasks')
-  } catch (err) {
-    message.error('删除失败: ' + err.message)
-    btnLoading.value.delete = false
-  }
+const handleDelete = () => {
+  dialog.warning({
+    title: '确认删除',
+    content: `确定要删除任务 "${task.value?.filename || '未知文件'}" 吗？`,
+    positiveText: '删除',
+    negativeText: '取消',
+    positiveButtonProps: {
+      strong: true,
+      secondary: true,
+      round: true
+    },
+    negativeButtonProps: {
+      strong: true,
+      secondary: true,
+      round: true
+    },
+    onPositiveClick: async () => {
+      btnLoading.value.delete = true
+      try {
+        await tasksStore.remove(task.value.id, false)
+        message.success('任务已删除')
+        router.push('/tasks')
+      } catch (err) {
+        message.error('删除失败: ' + err.message)
+        btnLoading.value.delete = false
+      }
+    }
+  })
 }
 
 // 计算分片进度（实时根据下载量计算）

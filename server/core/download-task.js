@@ -128,22 +128,26 @@ class DownloadTask extends EventEmitter {
           }
         }
 
-        // 检查文件是否存在，如果存在则重命名
-        try {
-          const userDownloadDir = settingsManager.getDownloadDir();
-          const baseDir = path.isAbsolute(this.savePath)
-            ? this.savePath
-            : path.join(userDownloadDir, this.savePath);
-          const originalFilePath = path.join(baseDir, this.filename);
-          const finalFilePath = await checkAndRenameFile(originalFilePath);
+        // 检查文件是否存在，如果存在则重命名（除非是重新开始任务）
+        if (!this.shouldOverwrite) {
+          try {
+            const userDownloadDir = settingsManager.getDownloadDir();
+            const baseDir = path.isAbsolute(this.savePath)
+              ? this.savePath
+              : path.join(userDownloadDir, this.savePath);
+            const originalFilePath = path.join(baseDir, this.filename);
+            const finalFilePath = await checkAndRenameFile(originalFilePath);
 
-          // 如果文件名被修改，更新任务文件名
-          if (finalFilePath !== originalFilePath) {
-            this.filename = path.basename(finalFilePath);
-            logger.info('文件名已存在, 重命名为:', this.filename, '任务ID:', this.id);
+            // 如果文件名被修改，更新任务文件名
+            if (finalFilePath !== originalFilePath) {
+              this.filename = path.basename(finalFilePath);
+              logger.info('文件名已存在, 重命名为:', this.filename, '任务ID:', this.id);
+            }
+          } catch (err) {
+            logger.error('检查文件名失败, 任务ID:', this.id, '错误:', err.message);
           }
-        } catch (err) {
-          logger.error('检查文件名失败, 任务ID:', this.id, '错误:', err.message);
+        } else {
+          logger.info('重新开始任务, 保持原文件名, 任务ID:', this.id, '文件名:', this.filename);
         }
 
         resolve({
@@ -616,13 +620,17 @@ class DownloadTask extends EventEmitter {
 
   // 合并分片
   async mergeChunks() {
-    // 合并前再次检查目标文件是否存在，如果存在则重命名
-    this.finalFile = await checkAndRenameFile(this.finalFile);
-    // 更新任务文件名（如果发生了变化）
-    const newFilename = path.basename(this.finalFile);
-    if (newFilename !== this.filename) {
-      this.filename = newFilename;
-      logger.info('合并前检测到文件名冲突, 重命名为:', this.filename, '任务ID:', this.id);
+    // 合并前再次检查目标文件是否存在，如果存在则重命名（除非是重新开始任务）
+    if (!this.shouldOverwrite) {
+      this.finalFile = await checkAndRenameFile(this.finalFile);
+      // 更新任务文件名（如果发生了变化）
+      const newFilename = path.basename(this.finalFile);
+      if (newFilename !== this.filename) {
+        this.filename = newFilename;
+        logger.info('合并前检测到文件名冲突, 重命名为:', this.filename, '任务ID:', this.id);
+      }
+    } else {
+      logger.info('重新开始任务, 直接覆盖原文件, 任务ID:', this.id, '文件:', this.finalFile);
     }
 
     logger.info('开始合并分片, 任务ID:', this.id, '分片数:', this.chunks.length, '目标文件:', this.finalFile);

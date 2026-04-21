@@ -350,6 +350,10 @@ class DownloadManager {
     task.speed = 0;
     task.chunks = [];
     task.error = null;
+    
+    // 设置覆盖标志，重新开始时直接覆盖原文件
+    task.shouldOverwrite = true;
+    logger.info('设置覆盖标志, 任务完成时将覆盖原文件, 任务ID:', id);
 
     // 重新初始化（获取文件信息）
     logger.info('重新初始化任务, 任务ID:', id);

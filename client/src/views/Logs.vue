@@ -261,7 +261,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: var(--spacing-md);
-  background: #252526;
+  background: var(--sidebar-bg);
   border-bottom: 1px solid #333;
   gap: 12px;
 }

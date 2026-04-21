@@ -3,16 +3,18 @@
     <!-- Toolbar 直接内联 -->
     <header class="toolbar">
       <div class="toolbar-left ">
-        <div class="pc-container">
-          <n-button size="medium" type="primary" @click="showAddTask">
+        <div class="pc-container toolbar-left-container">
+          <n-button strong secondary round class="btn-primary" @click="showAddTask">
             <template #icon>
-              <n-icon><AddOutline /></n-icon>
+              <n-icon size="18"><AddOutline /></n-icon>
             </template>
             新建
           </n-button>
           <n-divider vertical />
           <n-button
-            size="medium"
+            strong
+            secondary
+            round
             :disabled="selectedTasks.length === 0"
             :loading="loadingResume"
             @click="handleResume"
@@ -20,9 +22,12 @@
             <template #icon>
               <n-icon><PlayOutline /></n-icon>
             </template>
+            开始
           </n-button>
           <n-button
-            size="medium"
+            strong
+            secondary
+            round
             :disabled="selectedTasks.length === 0"
             :loading="loadingPause"
             @click="handlePause"
@@ -30,9 +35,12 @@
             <template #icon>
               <n-icon><PauseOutline /></n-icon>
             </template>
+            暂停
           </n-button>
           <n-button
-            size="medium"
+            strong
+            secondary
+            round
             :disabled="selectedTasks.length === 0"
             :loading="loadingDelete"
             @click="handleDelete"
@@ -40,12 +48,14 @@
             <template #icon>
               <n-icon><TrashOutline /></n-icon>
             </template>
+            删除
           </n-button>
           <n-divider vertical />
-          <n-button size="medium" :loading="loadingRefresh" @click="refreshData">
+          <n-button strong secondary round :loading="loadingRefresh" @click="refreshData">
             <template #icon>
               <n-icon><RefreshOutline /></n-icon>
             </template>
+            刷新
           </n-button>
         </div>
         <div class="mobile-container">
@@ -67,14 +77,15 @@
           </n-input>
         </div>
         <div class="mobile-container">
-          <!-- 设置按钮-->
-          <n-button size="medium" quaternary circle @click="$router.push('/settings')">
+          <!-- 设置按钮 -->
+          <n-button strong quaternary circle @click="$router.push('/settings')">
             <template #icon>
               <n-icon size="28"><SettingsOutline /></n-icon>
             </template>
+            
           </n-button>
           <!-- 新建按钮-->
-          <n-button size="medium" quaternary circle @click="showAddTask">
+          <n-button strong quaternary circle @click="showAddTask">
             <template #icon>
               <n-icon size="32"><AddCircleOutline /></n-icon>
             </template>
@@ -87,27 +98,33 @@
     <div class="task-body">
       <!-- 移动端筛选按钮 - 始终显示 -->
       <div class="mobile-filter-buttons mobile-container">
-        <button
-          class="filter-btn"
-          :class="{ active: currentFilter === 'all' }"
+        <n-button
+          strong
+          secondary
+          round
+          :class="{ 'filter-btn-active': currentFilter === 'all' }"
           @click="setFilter('all')"
         >
           全部
-        </button>
-        <button
-          class="filter-btn"
-          :class="{ active: currentFilter === 'downloading' }"
+        </n-button>
+        <n-button
+          strong
+          secondary
+          round
+          :class="{ 'filter-btn-active': currentFilter === 'downloading' }"
           @click="setFilter('downloading')"
         >
           下载中
-        </button>
-        <button
-          class="filter-btn"
-          :class="{ active: currentFilter === 'completed' }"
+        </n-button>
+        <n-button
+          strong
+          secondary
+          round
+          :class="{ 'filter-btn-active': currentFilter === 'completed' }"
           @click="setFilter('completed')"
         >
           已完成
-        </button>
+        </n-button>
       </div>
 
       <!-- 有任务时显示表格 -->
@@ -214,7 +231,7 @@
 
 <script setup>
 import { ref, computed, onMounted, h, watch, inject } from 'vue'
-import { useMessage } from 'naive-ui'
+import { useMessage, useDialog } from 'naive-ui'
 import {
   DocumentOutline,
   CheckmarkCircleOutline,
@@ -238,6 +255,7 @@ import AddTaskModal from '../components/AddTaskModal.vue'
 
 const tasksStore = useTasksStore()
 const message = useMessage()
+const dialog = useDialog()
 const router = useRouter()
 
 // 注入来自 Layout 的状态
@@ -580,15 +598,34 @@ const handlePause = async () => {
   }
 }
 
-const handleDelete = async () => {
-  loadingDelete.value = true
-  try {
-    await Promise.all(selectedTasks.value.map(id => tasksStore.remove(id)))
-    selectedTasks.value = []
-    message.success('任务已删除')
-  } finally {
-    loadingDelete.value = false
-  }
+const handleDelete = () => {
+  const count = selectedTasks.value.length
+  dialog.warning({
+    title: '确认删除',
+    content: `确定要删除选中的 ${count} 个任务吗？`,
+    positiveText: '删除',
+    negativeText: '取消',
+    positiveButtonProps: {
+      strong: true,
+      secondary: true,
+      round: true
+    },
+    negativeButtonProps: {
+      strong: true,
+      secondary: true,
+      round: true
+    },
+    onPositiveClick: async () => {
+      loadingDelete.value = true
+      try {
+        await Promise.all(selectedTasks.value.map(id => tasksStore.remove(id)))
+        selectedTasks.value = []
+        message.success('任务已删除')
+      } finally {
+        loadingDelete.value = false
+      }
+    }
+  })
 }
 
 const refreshData = async () => {
@@ -638,6 +675,28 @@ const handleAddSuccess = () => {
   gap: var(--spacing-xs);
 }
 
+.toolbar-left-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.toolbar-left-container .n-button {
+  font-weight: 600;
+}
+
+.toolbar-left-container .n-button.btn-primary {
+  background-color: #000;
+  color: #fff;
+}
+
+.toolbar-left-container .n-button.btn-primary :deep(.n-icon) {
+  color: #fff !important;
+  font-size: 18px !important;
+  opacity: 1 !important;
+  stroke-width: 48px !important;
+}
+
 .toolbar-right {
   justify-content: flex-end;
   flex: 1;
@@ -659,6 +718,11 @@ const handleAddSuccess = () => {
   padding: var(--spacing-md);
   border-bottom: 1px solid var(--border-color);
   gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.mobile-filter-buttons .n-button {
+  flex: 1;
 }
 
 .filter-btn {
@@ -683,6 +747,12 @@ const handleAddSuccess = () => {
 
 .filter-btn:active {
   opacity: 0.8;
+}
+
+/* Naive UI Button 选中样式 */
+.mobile-filter-buttons .n-button.filter-btn-active {
+  background-color: #000;
+  color: #fff;
 }
 
 /* 表格包装器 - 只有这里有滚动条 */
