@@ -2,7 +2,12 @@
   <div class="tasks-page">
     <!-- Toolbar 直接内联 -->
     <header class="toolbar">
-      <div class="toolbar-left ">
+      <div class="toolbar-left">
+        <div class="toolbar-logo">
+          <n-icon size="24" class="logo-icon"><CloudDownloadOutline /></n-icon>
+          <span class="logo-text">NDownloader</span>
+        </div>
+        <n-divider vertical class="logo-divider" />
         <div class="pc-container toolbar-left-container">
           <n-button strong secondary round class="btn-primary" @click="showAddTask">
             <template #icon>
@@ -57,9 +62,6 @@
             </template>
             刷新
           </n-button>
-        </div>
-        <div class="mobile-container">
-            NDownloader
         </div>
       </div>
       <div class="toolbar-right">
@@ -247,7 +249,8 @@ import {
   AddOutline,
   SearchOutline,
   SettingsOutline,
-  AddCircleOutline
+  AddCircleOutline,
+  CloudDownloadOutline
 } from '@vicons/ionicons5'
 import { useRouter } from 'vue-router'
 import { useTasksStore } from '../stores/tasks'
@@ -675,6 +678,28 @@ const handleAddSuccess = () => {
   gap: var(--spacing-xs);
 }
 
+.toolbar-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0 var(--spacing-sm);
+}
+
+.logo-icon {
+  color: var(--color-primary);
+}
+
+.logo-text {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--content-text);
+  letter-spacing: 0.5px;
+}
+
+.logo-divider {
+  margin: 0 var(--spacing-md);
+}
+
 .toolbar-left-container {
   display: flex;
   align-items: center;
@@ -834,6 +859,11 @@ const handleAddSuccess = () => {
 @media screen and (max-width: 768px) {
   .toolbar {
     padding: var(--spacing-sml);
+  }
+
+  .toolbar-logo,
+  .logo-divider {
+    display: none;
   }
 
   .mobile-toolbar {
