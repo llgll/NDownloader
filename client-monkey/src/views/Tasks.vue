@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <div class="status-tabs">
+    <div class="status-tabs mobile-only">
       <button
         class="status-tab"
         :class="{ active: statusFilter === 'downloading' }"
@@ -251,6 +251,10 @@ const filterTasks = () => {
   gap: var(--space-sm);
 }
 
+.mobile-only {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .filter-bar {
     flex-wrap: wrap;
@@ -258,6 +262,10 @@ const filterTasks = () => {
 
   .status-filter {
     flex: 1;
+  }
+
+  .mobile-only {
+    display: flex;
   }
 }
 </style>

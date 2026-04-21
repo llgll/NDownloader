@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Downloading from '../views/Downloading.vue'
+import Tasks from '../views/Tasks.vue'
 import Completed from '../views/Completed.vue'
 import Settings from '../views/Settings.vue'
 import Logs from '../views/Logs.vue'
@@ -8,12 +8,12 @@ import TaskDetail from '../views/TaskDetail.vue'
 const routes = [
   {
     path: '/',
-    redirect: '/downloading'
+    redirect: '/tasks'
   },
   {
-    path: '/downloading',
-    name: 'Downloading',
-    component: Downloading
+    path: '/tasks',
+    name: 'Tasks',
+    component: Tasks
   },
   {
     path: '/completed',
