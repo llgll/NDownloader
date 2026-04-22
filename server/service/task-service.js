@@ -35,9 +35,11 @@ class TaskService {
   /**
    * 创建新任务
    * taskData.fileInfo: 可选，传入已有的文件信息 { filename, totalSize, supportsRange }，用于重新下载
+   * taskData.hashValue: 可选，预期的文件哈希值
+   * taskData.hashType: 可选，哈希类型 (sha256, md5, sha1)
    */
   static async createTask(taskData) {
-    logger.info('开始创建任务, URL:', taskData.url, '文件名:', taskData.filename || '未指定');
+    logger.info('开始创建任务, URL:', taskData.url, '文件名:', taskData.filename || '未指定', '哈希类型:', taskData.hashType || '无');
     try {
       const task = await downloadManager.createTask(taskData);
       logger.info('任务创建成功, 任务ID:', task.id, '文件名:', task.filename);

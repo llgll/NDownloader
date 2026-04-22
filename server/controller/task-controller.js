@@ -50,21 +50,23 @@ class TaskController {
     logger.info('收到创建任务请求, 请求体:', { url: req.body.url, filename: req.body.filename });
     try {
       // 1. 参数校验
-      const { url, filename, savePath, threads, fileInfo, proxy } = req.body;
+      const { url, filename, savePath, threads, fileInfo, proxy, hashValue, hashType } = req.body;
       if (!url) {
         logger.warn('创建任务失败, 下载链接为空');
         return ResponseUtil.badRequest(res, '下载链接不能为空');
       }
 
       // 2. 创建任务（只创建记录，不等待下载完成）
-      logger.info('开始创建任务, URL:', url, '自定义文件名:', filename || '未指定', '代理:', proxy || '使用系统设置');
+      logger.info('开始创建任务, URL:', url, '自定义文件名:', filename || '未指定', '代理:', proxy || '使用系统设置', '哈希类型:', hashType || '无', '哈希值:', hashValue ? '已提供' : '未提供');
       const task = await TaskService.createTask({
         url,
         filename,
         savePath,
         threads: threads || 8,
         fileInfo,
-        proxy
+        proxy,
+        hashValue,
+        hashType
       });
 
       // 3. 异步启动下载（不等待）

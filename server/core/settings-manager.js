@@ -46,7 +46,11 @@ class SettingsManager {
   }
 
   getSettings() {
-    return this.settings;
+    // 返回设置时，将 defaultSpeedLimit 映射为 speedLimit（前端使用的字段名）
+    return {
+      ...this.settings,
+      speedLimit: this.settings.defaultSpeedLimit || 0
+    };
   }
 
   /**
@@ -116,10 +120,24 @@ class SettingsManager {
   }
 
   async updateSettings(newSettings) {
-    this.settings = { ...this.settings, ...newSettings };
+    // 映射前端字段到后端字段
+    const mappedSettings = { ...newSettings };
+    
+    // 如果前端传递了 speedLimit，映射到 defaultSpeedLimit
+    if (newSettings.speedLimit !== undefined) {
+      mappedSettings.defaultSpeedLimit = parseInt(newSettings.speedLimit) || 0;
+      delete mappedSettings.speedLimit; // 删除前端字段，避免重复
+    }
+    
+    this.settings = { ...this.settings, ...mappedSettings };
     // 确保设置目录存在
     await fs.ensureDir(this.settingsDir);
     await fs.writeJson(this.settingsPath, this.settings, { spaces: 2 });
+    
+    // 同时更新 config 中的默认值（影响新创建的任务）
+    if (mappedSettings.defaultSpeedLimit !== undefined) {
+      config.defaultSpeedLimit = mappedSettings.defaultSpeedLimit;
+    }
   }
 }
 

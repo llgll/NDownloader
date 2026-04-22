@@ -10,6 +10,7 @@ const config = require('../config');
 const settingsManager = require('./settings-manager');
 const EventEmitter = require('events');
 const { createLogger } = require('../utils/logger');
+const TokenBucket = require('./token-bucket');
 const logger = createLogger('DownloadTask');
 
 // 生成时间戳后缀
@@ -48,6 +49,8 @@ class DownloadTask extends EventEmitter {
     this.threads = options.threads || config.defaultThreads;
     this.speedLimit = options.speedLimit || 0;
     this.proxy = options.proxy || null;
+    this.hashValue = options.hashValue || '';
+    this.hashType = options.hashType || 'sha256';
 
     this.totalSize = 0;
     this.downloadedSize = 0;
@@ -69,8 +72,17 @@ class DownloadTask extends EventEmitter {
     this._speedInterval = null;
     this._activeConnections = new Map();
     this._retryCount = 0;
+    
+    // 初始化限速器（如果设置了限速）
+    this._tokenBucket = null;
+    if (this.speedLimit > 0) {
+      // 限速单位是 KB/s，转换为 B/s
+      const rateBytesPerSecond = this.speedLimit * 1024;
+      this._tokenBucket = new TokenBucket(rateBytesPerSecond);
+      logger.info('任务限速已启用, 任务ID:', this.id, '限速:', this.speedLimit, 'KB/s');
+    }
 
-    logger.info('任务实例创建, 任务ID:', this.id, 'URL:', this.url, '线程数:', this.threads);
+    logger.info('任务实例创建, 任务ID:', this.id, 'URL:', this.url, '线程数:', this.threads, '哈希类型:', this.hashType || '无');
   }
 
   // 获取文件信息
@@ -375,7 +387,9 @@ class DownloadTask extends EventEmitter {
         progress: this.progress,
         status: this.status,
         chunks: this.chunks,
-        createdAt: this.createdAt
+        createdAt: this.createdAt,
+        hashValue: this.hashValue,
+        hashType: this.hashType
       };
       await fs.writeJson(this.progressFile, progress);
       logger.debug('保存进度成功, 任务ID:', this.id, '状态:', this.status, '进度:', this.progress.toFixed(2) + '%');
@@ -560,7 +574,7 @@ class DownloadTask extends EventEmitter {
 
         this._activeConnections.set(chunk.index, { request, response, writeStream });
 
-        response.on('data', (data) => {
+        response.on('data', async (data) => {
           if (this.status !== 'downloading') {
             // 状态改变时立即清理资源
             response.destroy();
@@ -568,6 +582,14 @@ class DownloadTask extends EventEmitter {
             this._activeConnections.delete(chunk.index);
             reject(new Error('下载已暂停'));
             return;
+          }
+
+          // 应用限速
+          if (this._tokenBucket) {
+            const waitTime = this._tokenBucket.consume(data.length);
+            if (waitTime > 0) {
+              await new Promise(resolve => setTimeout(resolve, waitTime));
+            }
           }
 
           chunk.downloaded += data.length;
@@ -782,6 +804,8 @@ class DownloadTask extends EventEmitter {
       threads: this.threads,
       createdAt: this.createdAt,
       completedAt: this.completedAt,
+      hashValue: this.hashValue,
+      hashType: this.hashType,
       chunks: this.chunks.map(c => ({
         index: c.index,
         start: c.start,

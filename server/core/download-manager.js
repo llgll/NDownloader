@@ -50,7 +50,9 @@ class DownloadManager {
             filename: progress.filename,
             savePath: progress.savePath,
             threads: progress.threads || config.defaultThreads,
-            createdAt: progress.createdAt
+            createdAt: progress.createdAt,
+            hashValue: progress.hashValue,
+            hashType: progress.hashType
           });
 
           task.totalSize = progress.totalSize;
@@ -107,13 +109,21 @@ class DownloadManager {
     const id = uuidv4();
     logger.info('开始创建新任务, 任务ID:', id, 'URL:', options.url);
 
+    // 获取全局设置中的限速（如果用户没有指定）
+    const globalSettings = settingsManager.getSettings();
+    const taskSpeedLimit = options.speedLimit > 0 
+      ? options.speedLimit 
+      : (globalSettings.defaultSpeedLimit || 0);
+    
+    logger.info('任务限速设置, 任务ID:', id, '限速:', taskSpeedLimit, 'KB/s');
+
     const task = new DownloadTask({
       id,
       url: options.url,
       filename: options.filename,
       savePath: options.savePath || '',
       threads: options.threads || config.defaultThreads,
-      speedLimit: options.speedLimit || 0,
+      speedLimit: taskSpeedLimit,
       proxy: options.proxy
     });
 

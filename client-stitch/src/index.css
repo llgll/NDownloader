@@ -1,0 +1,150 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-surface: #fcf9f8;
+  --color-surface-dim: #dcd9d9;
+  --color-surface-bright: #fcf9f8;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f6f3f2;
+  --color-surface-container: #f0eded;
+  --color-surface-container-high: #eae7e7;
+  --color-surface-container-highest: #e5e2e1;
+  --color-on-surface: #1b1b1c;
+  --color-on-surface-variant: #434749;
+  --color-inverse-surface: #313030;
+  --color-inverse-on-surface: #f3f0ef;
+  --color-outline: #747879;
+  --color-outline-variant: #c3c7c8;
+  --color-surface-tint: #586062;
+  --color-primary: #181f21;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #2d3436;
+  --color-on-primary-container: #959c9f;
+  --color-inverse-primary: #c1c8ca;
+  --color-secondary: #5c5f60;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e1e3e4;
+  --color-on-secondary-container: #626566;
+  --color-tertiary: #261b17;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #3c302b;
+  --color-on-tertiary-container: #a99790;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-primary-fixed: #dde4e6;
+  --color-primary-fixed-dim: #c1c8ca;
+  --color-on-primary-fixed: #161d1f;
+  --color-on-primary-fixed-variant: #41484a;
+  --color-secondary-fixed: #e1e3e4;
+  --color-secondary-fixed-dim: #c5c7c8;
+  --color-on-secondary-fixed: #191c1d;
+  --color-on-secondary-fixed-variant: #454748;
+  --color-tertiary-fixed: #f3ded7;
+  --color-tertiary-fixed-dim: #d6c3bb;
+  --color-on-tertiary-fixed: #241915;
+  --color-on-tertiary-fixed-variant: #51443f;
+  --color-background: #fcf9f8;
+  --color-on-background: #1b1b1c;
+  --color-surface-variant: #e5e2e1;
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Custom Font Styles - Mapping to system names */
+  --font-h1: "Inter";
+  --font-h2: "Inter";
+  --font-body-lg: "Inter";
+  --font-body-sm: "Inter";
+  --font-label-caps: "Inter";
+  --font-data-mono: "JetBrains Mono";
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-container-padding: 16px;
+  --spacing-stack-gap: 12px;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-on-background antialiased;
+    font-family: var(--font-sans);
+  }
+
+  h1 { @apply text-2xl font-bold leading-tight tracking-tight text-primary; }
+  h2 { @apply text-lg font-semibold leading-relaxed tracking-tight text-primary; }
+
+  /* 所有可点击元素添加 pointer 光标 */
+  button,
+  a,
+  [role="button"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="radio"],
+  select,
+  label[for],
+  .cursor-pointer {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .text-h1 {
+    font-family: var(--font-h1);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+  .text-h2 {
+    font-family: var(--font-h2);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+  }
+  .text-body-lg {
+    font-family: var(--font-body-lg);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+  }
+  .text-body-sm {
+    font-family: var(--font-body-sm);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+  }
+  .text-data-mono {
+    font-family: var(--font-data-mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+  }
+  .text-label-caps {
+    font-family: var(--font-label-caps);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+}
