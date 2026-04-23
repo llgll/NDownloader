@@ -136,28 +136,46 @@ const saveSettings = async () => {
 // 测试代理连接
 const testConnection = async () => {
   testConnectionStatus.value = '';
-  
+
   if (proxyType.value === '无（直接连接）') {
     testConnectionStatus.value = 'success';
     return;
   }
-  
+
+  // 验证输入
+  if (!proxyAddress.value || !proxyPort.value) {
+    testConnectionStatus.value = 'error';
+    setTimeout(() => {
+      testConnectionStatus.value = '';
+    }, 3000);
+    return;
+  }
+
   try {
-    // 这里可以调用实际的测试接口
-    // await systemApi.testProxyConnection({
-    //   type: proxyType.value,
-    //   address: proxyAddress.value,
-    //   port: proxyPort.value
-    // });
-    
-    // 模拟测试
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    testConnectionStatus.value = 'success';
-    
+    // 转换代理类型为后端需要的格式
+    const typeMap = {
+      'SOCKS5': 'socks5',
+      'https': 'https',
+      'HTTP': 'http'
+    };
+
+    const result = await systemApi.testProxyConnection({
+      type: typeMap[proxyType.value] || 'http',
+      host: proxyAddress.value,
+      port: parseInt(proxyPort.value)
+    });
+
+    if (result && result.success) {
+      testConnectionStatus.value = 'success';
+    } else {
+      testConnectionStatus.value = 'error';
+    }
+
     setTimeout(() => {
       testConnectionStatus.value = '';
     }, 3000);
   } catch (error) {
+    console.error('代理测试失败:', error);
     testConnectionStatus.value = 'error';
     setTimeout(() => {
       testConnectionStatus.value = '';
@@ -314,6 +332,7 @@ onUnmounted(() => {
                       <select v-model="proxyType" class="w-full bg-surface-container-low border-outline-variant/30 rounded px-3 py-2 text-sm focus:ring-1 focus:ring-primary">
                         <option>无（直接连接）</option>
                         <option>SOCKS5</option>
+                        <option>https</option>
                         <option>HTTP</option>
                       </select>
                     </div>

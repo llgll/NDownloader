@@ -111,6 +111,10 @@ const pauseTask = async (task) => {
     if (index !== -1) {
       tasks.value[index].status = 'paused';
     }
+    // 如果当前正在查看该任务详情，也更新选中任务
+    if (selectedTask.value?.id === task.id) {
+      selectedTask.value = { ...selectedTask.value, status: 'paused' };
+    }
   } catch (error) {
     console.error('暂停任务失败:', error);
   }
@@ -124,6 +128,10 @@ const resumeTask = async (task) => {
     const index = tasks.value.findIndex(t => t.id === task.id);
     if (index !== -1) {
       tasks.value[index].status = 'downloading';
+    }
+    // 如果当前正在查看该任务详情，也更新选中任务
+    if (selectedTask.value?.id === task.id) {
+      selectedTask.value = { ...selectedTask.value, status: 'downloading' };
     }
     // 连接 SSE 监听进度
     connectTaskProgress(task.id);
@@ -223,7 +231,7 @@ onUnmounted(() => {
 
       <!-- Main Content -->
       <main class="flex-1 pb-20 md:pb-8 overflow-x-hidden flex flex-col">
-        <div :class="['flex-1', currentPage !== 'newTask' ? 'max-w-7xl mx-auto p-4 md:p-8 w-full' : 'w-full h-full animate-slide-up bg-white z-40']">
+        <div :class="['flex-1', currentPage !== 'newTask' ? 'max-w-7xl mx-auto p-4 md:p-8 w-full' : 'w-full h-full md:h-auto animate-slide-up bg-white z-40']">
           <Transfers 
             v-if="currentPage === 'transfers'" 
             :tasks="tasks"
@@ -236,7 +244,7 @@ onUnmounted(() => {
             @delete-task="deleteTask"
             @delete-task-and-file="deleteTaskAndFile"
           />
-          <TaskDetails v-else-if="currentPage === 'details'" :task="selectedTask" />
+          <TaskDetails v-else-if="currentPage === 'details'" :task="selectedTask" @pause-task="pauseTask" @resume-task="resumeTask" @restart-task="restartTask" @delete-task="deleteTask" />
           <Logs v-else-if="currentPage === 'logs'" />
           <Settings v-else-if="currentPage === 'settings'" />
           <AddNewTask v-else-if="currentPage === 'newTask'" class="md:hidden flex-1" @close="goBack" @submit="handleNewTask" />

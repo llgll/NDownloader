@@ -22,7 +22,7 @@ const emit = defineEmits(['back', 'navigate', 'open-new-task']);
           <ArrowLeft class="w-5 h-5" />
         </button>
         <div>
-          <h2 class="text-sm md:text-lg font-bold text-primary truncate max-w-[150px] md:max-w-xs">{{ selectedTask?.name || '任务详情' }}</h2>
+          <h2 class="text-sm md:text-lg font-bold text-primary truncate max-w-[150px] md:max-w-none">{{ selectedTask?.filename || '任务详情' }}</h2>
           <p class="text-[9px] font-bold text-secondary uppercase tracking-widest leading-none">任务 ID: {{ selectedTask?.id || 'TX-8829-DEB' }}</p>
         </div>
       </template>

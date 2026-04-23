@@ -40,11 +40,15 @@ watch(() => props.initialFilter, (newFilter) => {
 // 根据状态过滤任务
 const filteredTasks = computed(() => {
   if (!props.tasks || props.tasks.length === 0) return [];
-  
+
   if (filter.value === 'all') {
     return props.tasks;
   }
-  
+
+  if (filter.value === 'downloading') {
+    return props.tasks.filter(task => task.status === 'downloading' || task.status === 'paused');
+  }
+
   return props.tasks.filter(task => task.status === filter.value);
 });
 
@@ -202,8 +206,8 @@ const getStatusColor = (status) => {
       >
         <div class="flex justify-between items-start mb-3">
           <div class="flex gap-4 items-center overflow-hidden">
-            <div class="hidden md:block w-10 h-10 bg-surface-container-low border border-outline-variant/20 rounded flex items-center justify-center shrink-0">
-              <component :is="getFileIcon(task.filename)" class="w-5 h-5 text-secondary" />
+            <div class="hidden md:block w-10 h-10 bg-surface-container-low border border-outline-variant/20 rounded shrink-0 relative">
+              <component :is="getFileIcon(task.filename)" class="w-5 h-5 text-secondary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
             </div>
             <div class="min-w-0">
               <h3 class="text-body-lg font-bold text-primary truncate">{{ task.filename }}</h3>

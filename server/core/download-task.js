@@ -34,7 +34,12 @@ async function checkAndRenameFile(filePath) {
   const dir = path.dirname(filePath);
   const ext = path.extname(filePath);
   const basename = path.basename(filePath, ext);
-  const newFilePath = path.join(dir, `${basename}${generateTimestampSuffix()}${ext}`);
+
+  // 递归检查，确保新文件名也不存在
+  let newFilePath;
+  do {
+    newFilePath = path.join(dir, `${basename}${generateTimestampSuffix()}${ext}`);
+  } while (await fs.pathExists(newFilePath));
 
   return newFilePath;
 }
@@ -45,6 +50,7 @@ class DownloadTask extends EventEmitter {
     this.id = options.id;
     this.url = options.url;
     this.filename = options.filename || '';
+    this.originalFilename = this.filename; // 保存原始文件名，用于重命名时参考
     this.savePath = options.savePath || '';
     this.threads = options.threads || config.defaultThreads;
     this.speedLimit = options.speedLimit || 0;
@@ -138,28 +144,6 @@ class DownloadTask extends EventEmitter {
             this.filename = path.basename(url.pathname) || 'unknown';
             logger.info('从URL获取文件名, 任务ID:', this.id, '文件名:', this.filename);
           }
-        }
-
-        // 检查文件是否存在，如果存在则重命名（除非是重新开始任务）
-        if (!this.shouldOverwrite) {
-          try {
-            const userDownloadDir = settingsManager.getDownloadDir();
-            const baseDir = path.isAbsolute(this.savePath)
-              ? this.savePath
-              : path.join(userDownloadDir, this.savePath);
-            const originalFilePath = path.join(baseDir, this.filename);
-            const finalFilePath = await checkAndRenameFile(originalFilePath);
-
-            // 如果文件名被修改，更新任务文件名
-            if (finalFilePath !== originalFilePath) {
-              this.filename = path.basename(finalFilePath);
-              logger.info('文件名已存在, 重命名为:', this.filename, '任务ID:', this.id);
-            }
-          } catch (err) {
-            logger.error('检查文件名失败, 任务ID:', this.id, '错误:', err.message);
-          }
-        } else {
-          logger.info('重新开始任务, 保持原文件名, 任务ID:', this.id, '文件名:', this.filename);
         }
 
         resolve({
@@ -405,6 +389,9 @@ class DownloadTask extends EventEmitter {
       return;
     }
 
+    // 实时获取最新系统设置（代理和限速）
+    this._refreshSettings();
+
     // 如果之前获取文件信息失败，再次尝试
     if (this.totalSize === 0 || !this.filename) {
       try {
@@ -574,7 +561,7 @@ class DownloadTask extends EventEmitter {
 
         this._activeConnections.set(chunk.index, { request, response, writeStream });
 
-        response.on('data', async (data) => {
+        response.on('data', (data) => {
           if (this.status !== 'downloading') {
             // 状态改变时立即清理资源
             response.destroy();
@@ -584,36 +571,43 @@ class DownloadTask extends EventEmitter {
             return;
           }
 
+          // 暂停响应流，防止继续接收数据
+          response.pause();
+
           // 应用限速
           if (this._tokenBucket) {
             const waitTime = this._tokenBucket.consume(data.length);
             if (waitTime > 0) {
-              await new Promise(resolve => setTimeout(resolve, waitTime));
+              logger.debug('限速等待, 任务ID:', this.id, '分片:', chunk.index, '数据大小:', data.length, '等待:', waitTime.toFixed(2), 'ms');
+              setTimeout(() => {
+                this._processChunkData(chunk, data, writeStream, response, resolve, reject, pendingWritesRef, allDataReceivedRef);
+              }, waitTime);
+              return;
             }
           }
 
-          chunk.downloaded += data.length;
-          this.downloadedSize += data.length;
-          this.progress = this.totalSize > 0 ? (this.downloadedSize / this.totalSize) * 100 : 0;
-
-          this.emit('progress', {
-            progress: this.progress,
-            downloadedSize: this.downloadedSize,
-            speed: this.speed,
-            chunk
-          });
+          // 无需等待，直接处理数据
+          this._processChunkData(chunk, data, writeStream, response, resolve, reject, pendingWritesRef, allDataReceivedRef);
         });
 
-        response.pipe(writeStream);
+        // 标记是否所有数据已接收和待写入计数（使用对象引用传递）
+        const allDataReceivedRef = { value: false };
+        const pendingWritesRef = { count: 0 };
 
-        writeStream.on('finish', () => {
-          const oldStatus = chunk.status;
-          chunk.status = 'completed';
-          this._activeConnections.delete(chunk.index);
-          this.emit('chunkStatusChange', chunk);
-          this.saveProgress();
-          logger.debug('分片下载完成, 任务ID:', this.id, '分片索引:', chunk.index, '状态从:', oldStatus, '到: completed');
-          resolve();
+        response.on('end', () => {
+          allDataReceivedRef.value = true;
+          // 如果没有待写入的数据，直接结束
+          if (pendingWritesRef.count === 0) {
+            writeStream.end(() => {
+              const oldStatus = chunk.status;
+              chunk.status = 'completed';
+              this._activeConnections.delete(chunk.index);
+              this.emit('chunkStatusChange', chunk);
+              this.saveProgress();
+              logger.debug('分片下载完成, 任务ID:', this.id, '分片索引:', chunk.index, '状态从:', oldStatus, '到: completed');
+              resolve();
+            });
+          }
         });
 
         writeStream.on('error', (err) => {
@@ -643,8 +637,14 @@ class DownloadTask extends EventEmitter {
   // 合并分片
   async mergeChunks() {
     // 合并前再次检查目标文件是否存在，如果存在则重命名（除非是重新开始任务）
+    // 使用原始文件名重新构建文件路径，避免在已重命名的文件名上继续添加时间戳
     if (!this.shouldOverwrite) {
-      this.finalFile = await checkAndRenameFile(this.finalFile);
+      const dir = path.dirname(this.finalFile);
+      const ext = path.extname(this.originalFilename || this.filename);
+      const basename = path.basename(this.originalFilename || this.filename, ext);
+      const originalFilePath = path.join(dir, `${basename}${ext}`);
+
+      this.finalFile = await checkAndRenameFile(originalFilePath);
       // 更新任务文件名（如果发生了变化）
       const newFilename = path.basename(this.finalFile);
       if (newFilename !== this.filename) {
@@ -723,6 +723,9 @@ class DownloadTask extends EventEmitter {
       return;
     }
 
+    // 实时获取最新系统设置（代理和限速）
+    this._refreshSettings();
+
     const oldStatus = this.status;
     this.status = 'waiting';
     this.error = null;
@@ -786,6 +789,72 @@ class DownloadTask extends EventEmitter {
       logger.debug('停止速度计算, 任务ID:', this.id);
     }
     this.speed = 0;
+  }
+
+  // 处理分片数据（写入文件并恢复响应流）
+  _processChunkData(chunk, data, writeStream, response, resolve, reject, pendingWritesRef, allDataReceivedRef) {
+    pendingWritesRef.count++;
+
+    // 写入数据到文件
+    writeStream.write(data, (err) => {
+      pendingWritesRef.count--;
+
+      if (err) {
+        logger.error('分片写入失败, 任务ID:', this.id, '分片索引:', chunk.index, '错误:', err.message);
+        reject(err);
+        return;
+      }
+
+      chunk.downloaded += data.length;
+      this.downloadedSize += data.length;
+      this.progress = this.totalSize > 0 ? (this.downloadedSize / this.totalSize) * 100 : 0;
+
+      this.emit('progress', {
+        progress: this.progress,
+        downloadedSize: this.downloadedSize,
+        speed: this.speed,
+        chunk
+      });
+
+      // 如果所有数据已接收且没有待写入的数据，结束写入流
+      if (allDataReceivedRef.value && pendingWritesRef.count === 0) {
+        writeStream.end(() => {
+          const oldStatus = chunk.status;
+          chunk.status = 'completed';
+          this._activeConnections.delete(chunk.index);
+          this.emit('chunkStatusChange', chunk);
+          this.saveProgress();
+          logger.debug('分片下载完成, 任务ID:', this.id, '分片索引:', chunk.index, '状态从:', oldStatus, '到: completed');
+          resolve();
+        });
+      } else {
+        // 恢复响应流，继续接收数据
+        response.resume();
+      }
+    });
+  }
+
+  // 刷新系统设置（实时获取最新的代理和限速配置）
+  _refreshSettings() {
+    const settings = settingsManager.getSettings();
+
+    // 更新限速设置
+    const newSpeedLimit = settings.speedLimit || 0;
+
+    // 有限速值时启用限速器，无时禁用
+    if (newSpeedLimit > 0) {
+      this.speedLimit = newSpeedLimit;
+      const rateBytesPerSecond = this.speedLimit * 1024;
+      this._tokenBucket = new TokenBucket(rateBytesPerSecond);
+      logger.info('限速器已启用, 任务ID:', this.id, '限速:', this.speedLimit, 'KB/s');
+    } else {
+      this.speedLimit = 0;
+      this._tokenBucket = null;
+      logger.info('限速器已禁用, 任务ID:', this.id);
+    }
+
+    // 代理设置在 getProxyAgent() 中实时获取，无需在此处更新
+    logger.debug('刷新系统设置完成, 任务ID:', this.id, '当前限速:', this.speedLimit);
   }
 
   // 获取任务信息

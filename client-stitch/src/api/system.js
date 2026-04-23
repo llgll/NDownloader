@@ -8,7 +8,7 @@ export const systemApi = {
    * 获取系统信息
    */
   getSystemInfo() {
-    return get('/system/info');
+    return get('/system/status');
   },
 
   /**
@@ -75,6 +75,14 @@ export const systemApi = {
    */
   checkDownloadDir() {
     return get('/system/check-download-dir');
+  },
+
+  /**
+   * 测试代理连接
+   * @param {Object} proxyConfig - 代理配置 { type, host, port, username, password }
+   */
+  testProxyConnection(proxyConfig) {
+    return post('/proxy/test', proxyConfig);
   },
 };
 

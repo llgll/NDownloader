@@ -1,20 +1,37 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { X, Folder } from 'lucide-vue-next';
+import { systemApi } from '../api/index.js';
 
 const props = defineProps(['isModal']);
 const emit = defineEmits(['close', 'submit']);
 
 const url = ref('');
-const directory = ref('/volume1/downloads/incoming');
+const directory = ref('');
 const filename = ref('');
 const useProxy = ref(false);
 const hashValue = ref('');
 const hashType = ref('sha256');
 
+// 获取设置中的下载目录
+const fetchDownloadDir = async () => {
+  try {
+    const settings = await systemApi.getSettings();
+    if (settings?.relativePaths?.downloadDir) {
+      directory.value = settings.relativePaths.downloadDir;
+    }
+  } catch (error) {
+    console.error('获取下载目录失败:', error);
+  }
+};
+
+onMounted(() => {
+  fetchDownloadDir();
+});
+
 const resetForm = () => {
   url.value = '';
-  directory.value = '/volume1/downloads/incoming';
+  directory.value = 'downloads';
   filename.value = '';
   useProxy.value = false;
   hashValue.value = '';
@@ -52,7 +69,7 @@ const handleSubmit = () => {
     </div>
 
     <!-- Scrollable Content -->
-    <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 no-scrollbar pb-32">
+    <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 no-scrollbar pb-40">
       <!-- Download URL -->
       <div class="space-y-4">
         <label class="text-[11px] font-bold text-gray-500 uppercase tracking-widest leading-none">下载链接</label>
@@ -119,8 +136,9 @@ const handleSubmit = () => {
 
       <!-- Proxy Toggle -->
       <div class="flex items-center justify-between py-4 border-t border-gray-50">
+        
          <div class="space-y-1">
-           <p class="text-[15px] font-bold text-[#1a1a1a]">使用代理</p>
+           <p class="text-[11px] text-gray-500 font-bold text-[#1a1a1a]">使用代理</p>
            <p class="text-xs text-gray-500">通过系统代理路由流量(开启后将不受系统设置影响)</p>
          </div>
          <div class="flex items-center gap-3">
