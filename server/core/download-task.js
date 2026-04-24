@@ -600,6 +600,12 @@ class DownloadTask extends EventEmitter {
           allDataReceivedRef.value = true;
           // 如果没有待写入的数据，直接结束
           if (pendingWritesRef.count === 0) {
+            // 检查流是否已被销毁
+            if (writeStream.destroyed) {
+              logger.warn('写入流已被销毁, 无法结束流, 任务ID:', this.id, '分片索引:', chunk.index);
+              reject(new Error('下载已暂停'));
+              return;
+            }
             writeStream.end(() => {
               const oldStatus = chunk.status;
               chunk.status = 'completed';
@@ -797,6 +803,14 @@ class DownloadTask extends EventEmitter {
   _processChunkData(chunk, data, writeStream, response, resolve, reject, pendingWritesRef, allDataReceivedRef) {
     pendingWritesRef.count++;
 
+    // 检查流是否已被销毁
+    if (writeStream.destroyed) {
+      pendingWritesRef.count--;
+      logger.warn('写入流已被销毁, 跳过数据写入, 任务ID:', this.id, '分片索引:', chunk.index);
+      reject(new Error('下载已暂停'));
+      return;
+    }
+
     // 写入数据到文件
     writeStream.write(data, (err) => {
       pendingWritesRef.count--;
@@ -820,6 +834,12 @@ class DownloadTask extends EventEmitter {
 
       // 如果所有数据已接收且没有待写入的数据，结束写入流
       if (allDataReceivedRef.value && pendingWritesRef.count === 0) {
+        // 检查流是否已被销毁
+        if (writeStream.destroyed) {
+          logger.warn('写入流已被销毁, 无法结束流, 任务ID:', this.id, '分片索引:', chunk.index);
+          reject(new Error('下载已暂停'));
+          return;
+        }
         writeStream.end(() => {
           const oldStatus = chunk.status;
           chunk.status = 'completed';
