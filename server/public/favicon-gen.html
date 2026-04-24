@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NDownloader Favicon 生成器</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 800px;
+      width: 100%;
+    }
+    
+    h1 {
+      text-align: center;
+      color: #1e40af;
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    
+    .preview-section {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-preview {
+      width: 200px;
+      height: 200px;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .main-preview img {
+      width: 160px;
+      height: 160px;
+    }
+    
+    .sizes-section {
+      margin-bottom: 30px;
+    }
+    
+    .sizes-title {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    
+    .sizes-grid {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    
+    .size-item {
+      text-align: center;
+    }
+    
+    .size-box {
+      width: 64px;
+      height: 64px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    
+    .size-box img {
+      image-rendering: pixelated;
+    }
+    
+    .size-label {
+      font-size: 12px;
+      color: #64748b;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+    
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+    
+    .info-section {
+      margin-top: 24px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+    
+    .info-section code {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>NDownloader Favicon 生成器</h1>
+    <p class="subtitle">基于 Logo 设计生成各尺寸网站图标</p>
+    
+    <div class="preview-section">
+      <div class="main-preview">
+        <img id="preview256" src="" alt="Favicon Preview">
+      </div>
+    </div>
+    
+    <div class="sizes-section">
+      <p class="sizes-title">各尺寸预览</p>
+      <div class="sizes-grid">
+        <div class="size-item">
+          <div class="size-box">
+            <img id="img128" width="48" height="48" src="" alt="128px">
+          </div>
+          <span class="size-label">128px</span>
+        </div>
+        <div class="size-item">
+          <div class="size-box">
+            <img id="img64" width="32" height="32" src="" alt="64px">
+          </div>
+          <span class="size-label">64px</span>
+        </div>
+        <div class="size-item">
+          <div class="size-box">
+            <img id="img32" width="16" height="16" src="" alt="32px">
+          </div>
+          <span class="size-label">32px</span>
+        </div>
+        <div class="size-item">
+          <div class="size-box">
+            <img id="img16" width="16" height="16" src="" alt="16px">
+          </div>
+          <span class="size-label">16px</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="actions">
+      <button class="btn btn-primary" onclick="makeFavicon()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+        制作 Favicon
+      </button>
+      <button class="btn btn-secondary" onclick="downloadFavicon()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        下载 Favicon (256px)
+      </button>
+    </div>
+    
+    <div class="info-section">
+      <strong>使用说明：</strong><br>
+      1. 下载的 PNG 文件可直接用作网站图标<br>
+      2. 如需 ICO 格式，可使用 <a href="https://favicon.io/" target="_blank">favicon.io</a> 在线转换<br>
+      3. 在 HTML 中添加：<code>&lt;link rel="icon" type="image/png" href="/favicon-32.png"&gt;</code>
+    </div>
+  </div>
+
+  <script>
+    // Logo SVG 内容 - 黑色背景，白色 N 字母（增大边距）
+    const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
+      <!-- 黑色背景，带圆角 -->
+      <rect x="0" y="0" width="24" height="24" rx="2" ry="2" fill="#000000"/>
+      <!-- 背景 'N' 线条（淡灰色） -->
+      <path 
+        d="M7 6V18M7 6L17 18M17 6V18" 
+        stroke="#333333" 
+        stroke-width="2.5" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+      />
+      <!-- 白色 'N' 线条 -->
+      <path 
+        d="M7 18V6L17 18V6" 
+        stroke="#ffffff" 
+        stroke-width="2" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+      />
+    </svg>`;
+
+    // 存储各尺寸的 DataURL
+    const sizeDataUrls = {};
+
+    // 初始化预览
+    function initPreview() {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      const img = new Image();
+      const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      
+      img.onload = function() {
+        URL.revokeObjectURL(url);
+        
+        // 生成各尺寸
+        const sizes = [256, 128, 64, 32, 16];
+        
+        sizes.forEach(size => {
+          canvas.width = size;
+          canvas.height = size;
+          ctx.drawImage(img, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/png');
+          sizeDataUrls[size] = dataUrl;
+          
+          // 更新预览
+          const imgElement = document.getElementById(size === 256 ? 'preview256' : `img${size}`);
+          if (imgElement) {
+            imgElement.src = dataUrl;
+          }
+        });
+      };
+      
+      img.src = url;
+    }
+
+    // 下载单个 Favicon
+    function downloadFavicon() {
+      if (!sizeDataUrls[256]) return;
+      
+      const link = document.createElement('a');
+      link.download = 'favicon.png';
+      link.href = sizeDataUrls[256];
+      link.click();
+    }
+
+    // 制作 Favicon - 打包成 zip 下载
+    async function makeFavicon() {
+      const zip = new JSZip();
+      const folder = zip.folder('favicon');
+      
+      // 添加各尺寸 PNG
+      const sizes = [256, 128, 64, 32, 16];
+      sizes.forEach(size => {
+        if (sizeDataUrls[size]) {
+          // 将 base64 转换为 blob
+          const base64Data = sizeDataUrls[size].split(',')[1];
+          folder.file(`favicon-${size}.png`, base64Data, { base64: true });
+        }
+      });
+      
+      // 添加 SVG
+      folder.file('favicon.svg', svgContent);
+      
+      // 生成 zip 文件
+      try {
+        const content = await zip.generateAsync({ type: 'blob' });
+        saveAs(content, 'favicon.zip');
+      } catch (error) {
+        console.error('生成 zip 失败:', error);
+        alert('生成 zip 文件失败，请重试');
+      }
+    }
+
+    // 页面加载完成后初始化
+    window.onload = initPreview;
+  </script>
+</body>
+</html>

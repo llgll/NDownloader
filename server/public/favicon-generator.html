@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Favicon Generator</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f0f0f0;
+    }
+    .container {
+      text-align: center;
+    }
+    canvas {
+      border: 1px solid #ddd;
+      background: white;
+    }
+    .sizes {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .size-box {
+      text-align: center;
+    }
+    .size-box img {
+      border: 1px solid #ddd;
+      background: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>NDownloader Favicon Generator</h2>
+    
+    <!-- 256x256 canvas for high-res export -->
+    <canvas id="canvas256" width="256" height="256"></canvas>
+    
+    <div class="sizes">
+      <div class="size-box">
+        <p>256x256</p>
+        <img id="img256" width="128" height="128">
+      </div>
+      <div class="size-box">
+        <p>128x128</p>
+        <img id="img128" width="64" height="64">
+      </div>
+      <div class="size-box">
+        <p>64x64</p>
+        <img id="img64" width="32" height="32">
+      </div>
+      <div class="size-box">
+        <p>32x32</p>
+        <img id="img32" width="16" height="16">
+      </div>
+      <div class="size-box">
+        <p>16x16</p>
+        <img id="img16" width="16" height="16">
+      </div>
+    </div>
+    
+    <p style="margin-top: 20px;">
+      <button onclick="downloadPNG()">下载 PNG (256x256)</button>
+    </p>
+  </div>
+
+  <script>
+    // Logo SVG content - N letter design
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
+        <defs>
+          <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#1a365d"/>
+            <stop offset="100%" style="stop-color:#2c5282"/>
+          </linearGradient>
+        </defs>
+        
+        <!-- Background circle -->
+        <circle cx="12" cy="12" r="11" fill="url(#bgGradient)"/>
+        
+        <!-- Background 'N' path (dimmed) -->
+        <path 
+          d="M7 4V20M7 4L17 20M17 4V20" 
+          stroke="#4a6fa5" 
+          stroke-width="3" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"
+          opacity="0.3"
+        />
+        
+        <!-- Active 'N' path -->
+        <path 
+          d="M7 20V4L17 20V4" 
+          stroke="#ffffff" 
+          stroke-width="2.5" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"
+        />
+      </svg>
+    `;
+
+    const canvas = document.getElementById('canvas256');
+    const ctx = canvas.getContext('2d');
+    
+    // Create image from SVG
+    const img = new Image();
+    const svgBlob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    
+    img.onload = function() {
+      // Draw on canvas
+      ctx.drawImage(img, 0, 0, 256, 256);
+      URL.revokeObjectURL(url);
+      
+      // Generate different sizes
+      generateSizes();
+    };
+    
+    img.src = url;
+    
+    function generateSizes() {
+      const sizes = [256, 128, 64, 32, 16];
+      
+      sizes.forEach(size => {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = size;
+        tempCanvas.height = size;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.drawImage(canvas, 0, 0, size, size);
+        
+        const dataUrl = tempCanvas.toDataURL('image/png');
+        document.getElementById(`img${size}`).src = dataUrl;
+      });
+    }
+    
+    function downloadPNG() {
+      const link = document.createElement('a');
+      link.download = 'favicon-256.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>

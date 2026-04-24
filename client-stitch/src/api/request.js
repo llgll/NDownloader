@@ -1,5 +1,6 @@
 // API 请求封装
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+// 使用相对路径，Vite开发服务器会代理到后端
+const BASE_URL = '/api';
 
 /**
  * 发送 HTTP 请求

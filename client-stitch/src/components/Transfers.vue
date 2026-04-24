@@ -49,6 +49,10 @@ const filteredTasks = computed(() => {
     return props.tasks.filter(task => task.status === 'downloading' || task.status === 'paused');
   }
 
+  if (filter.value === 'failed') {
+    return props.tasks.filter(task => task.status === 'failed' || task.status === 'fetchFailed');
+  }
+
   return props.tasks.filter(task => task.status === filter.value);
 });
 
@@ -244,6 +248,12 @@ const getStatusColor = (status) => {
                   <Play class="w-5 h-5" />
                 </button>
               </template>
+              <template v-else-if="task.status === 'fetchFailed'">
+                <span class="flex items-center gap-1 text-error shrink-0 font-black text-[12px] uppercase tracking-widest whitespace-nowrap"><AlertCircle class="w-3 h-3" /> 获取文件信息失败</span>
+                <button class="p-1 hover:bg-surface-container rounded shrink-0 flex items-center justify-center" @click.stop="$emit('restartTask', task)">
+                  <RotateCcw class="w-5 h-5" />
+                </button>
+              </template>
               <template v-else-if="task.status === 'failed'">
                 <span class="flex items-center gap-1 text-error shrink-0 font-black text-[12px] uppercase tracking-widest whitespace-nowrap"><AlertCircle class="w-3 h-3" /> {{ task.error || '下载失败' }}</span>
                 <button class="p-1 hover:bg-surface-container rounded shrink-0 flex items-center justify-center" @click.stop="$emit('restartTask', task)">
@@ -261,7 +271,7 @@ const getStatusColor = (status) => {
           <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
             <div
               class="h-full transition-all duration-500"
-              :class="task.status === 'failed' ? 'bg-error' : task.status === 'waiting' ? 'bg-outline-variant/30' : 'bg-green-600'"
+              :class="task.status === 'failed' ? 'bg-error' : task.status === 'fetchFailed' ? 'bg-warning' : task.status === 'waiting' ? 'bg-outline-variant/30' : 'bg-green-600'"
               :style="{ width: (task.progress || 0) + '%' }"
             ></div>
           </div>
@@ -295,6 +305,12 @@ const getStatusColor = (status) => {
                   <span class="flex items-center gap-1 shrink-0 uppercase tracking-widest font-black text-[10px]"><Clock class="w-3 h-3" /> 队列等待中</span>
                   <div class="flex gap-1" @click.stop="">
                     <button class="p-1 hover:bg-surface-container rounded" @click.stop="$emit('resumeTask', task)"><Play class="w-4 h-4" /></button>
+                  </div>
+                </template>
+                <template v-else-if="task.status === 'fetchFailed'">
+                  <span class="flex items-center gap-1 text-error shrink-0 font-black text-[10px] uppercase tracking-widest"><AlertCircle class="w-3 h-3" /> 获取文件信息失败</span>
+                  <div class="flex gap-1" @click.stop="">
+                    <button class="p-1 hover:bg-surface-container rounded" @click.stop="$emit('restartTask', task)"><RotateCcw class="w-4 h-4" /></button>
                   </div>
                 </template>
                 <template v-else-if="task.status === 'failed'">

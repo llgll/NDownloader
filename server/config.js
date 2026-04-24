@@ -22,8 +22,20 @@ const defaultBaseDir = "D://Own-WorkSplace/App/NDownloader";
 
 // 获取当前基础目录（支持环境变量覆盖）
 function getBaseDir() {
-  return process.env.BASE_DIR || defaultBaseDir;
+  const envBaseDir = process.env.BASE_DIR;
+  console.log("[Config] 环境变量 BASE_DIR:", envBaseDir);
+  console.log("[Config] 默认基础目录:", defaultBaseDir);
+
+  if (envBaseDir) {
+    console.log("[Config] 使用环境变量作为基础目录:", envBaseDir);
+    return envBaseDir;
+  }
+  console.log("[Config] 使用默认基础目录:", defaultBaseDir);
+  return defaultBaseDir;
 }
+
+// 获取基础目录（只调用一次）
+const baseDir = getBaseDir();
 
 const config = {
   // ==================== 服务配置 ====================
@@ -54,26 +66,33 @@ const config = {
 
   // ==================== 目录配置 ====================
   // 基础目录 - 可通过环境变量 BASE_DIR 覆盖
-  baseDir: getBaseDir(),
+  baseDir: baseDir,
 
   // 下载目录 - baseDir + '/downloads'
-  downloadDir: path.join(getBaseDir(), 'downloads'),
+  downloadDir: path.join(baseDir, 'downloads'),
 
   // 数据目录 - baseDir + '/.data'
-  dataDir: path.join(getBaseDir(), '.data'),
+  dataDir: path.join(baseDir, '.data'),
 
   // 日志目录 - baseDir + '/.data/logs'
-  logDir: path.join(getBaseDir(), '.data', 'logs'),
+  logDir: path.join(baseDir, '.data', 'logs'),
 
   // 临时文件目录 - baseDir + '/.data/temp'
-  tempDir: path.join(getBaseDir(), '.data', 'temp'),
+  tempDir: path.join(baseDir, '.data', 'temp'),
 
   // 任务数据目录 - baseDir + '/.data/tasks'
-  tasksDir: path.join(getBaseDir(), '.data', 'tasks'),
+  tasksDir: path.join(baseDir, '.data', 'tasks'),
 
   // ==================== 系统配置 ====================
   // 磁盘空间预警阈值（GB）
   diskSpaceWarningThreshold: 5
 };
+
+// 打印最终配置
+console.log("[Config] ========== 最终配置 ==========");
+console.log("[Config] baseDir:", config.baseDir);
+console.log("[Config] downloadDir:", config.downloadDir);
+console.log("[Config] dataDir:", config.dataDir);
+console.log("[Config] ==============================");
 
 module.exports = config;

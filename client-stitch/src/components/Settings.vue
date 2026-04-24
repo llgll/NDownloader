@@ -27,6 +27,7 @@ const relativePaths = ref({
 const proxyType = ref('无（直接连接）');
 const proxyAddress = ref('');
 const proxyPort = ref('');
+const isDocker = ref(false);  // 是否为 Docker 环境
 
 const systemInfo = ref({
   version: 'v2.4.1',
@@ -70,6 +71,7 @@ const loadSettings = async () => {
       autoClean.value = settings.autoClean !== false;
       speedLimit.value = settings.speedLimit || '';
       baseDir.value = settings.baseDir || '/mnt/nas/downloads';
+      isDocker.value = settings.isDocker || false;  // 获取 Docker 环境标识
       relativePaths.value.downloadDir = settings.relativePaths?.downloadDir || 'downloads';
       proxyType.value = settings.proxyType || '无（直接连接）';
       proxyAddress.value = settings.proxyAddress || '';
@@ -103,24 +105,30 @@ const loadSystemInfo = async () => {
 const saveSettings = async () => {
   loading.value = true;
   saveSuccess.value = false;
-  
+
   try {
-    await systemApi.saveSettings({
+    const settings = {
       maxThreads: parseInt(maxThreads.value) || 5,
       autoClean: autoClean.value,
       speedLimit: speedLimit.value ? parseInt(speedLimit.value) : 0,
-      baseDir: baseDir.value,
       relativePaths: {
         downloadDir: relativePaths.value.downloadDir
       },
       proxyType: proxyType.value,
       proxyAddress: proxyAddress.value,
       proxyPort: proxyPort.value
-    });
-    
+    };
+
+    // Docker 环境下不保存 baseDir（由环境变量决定）
+    if (!isDocker.value) {
+      settings.baseDir = baseDir.value;
+    }
+
+    await systemApi.saveSettings(settings);
+
     saveSuccess.value = true;
     emit('settings-saved');
-    
+
     // 3秒后隐藏成功提示
     setTimeout(() => {
       saveSuccess.value = false;
@@ -264,12 +272,19 @@ onUnmounted(() => {
                   <div class="col-span-1 md:col-span-2 space-y-2">
                     <label class="text-label-caps text-secondary opacity-60 text-[10px]">基础目录</label>
                     <div class="flex gap-2">
-                      <input 
+                      <input
                         v-model="baseDir"
-                        type="text" 
-                        class="flex-1 bg-surface-container-low border-outline-variant/30 rounded px-4 py-2.5 font-data-mono text-sm focus:ring-1 focus:ring-primary focus:outline-none"
+                        type="text"
+                        :disabled="isDocker"
+                        :class="[
+                          'flex-1 rounded px-4 py-2.5 font-data-mono text-sm focus:ring-1 focus:ring-primary focus:outline-none',
+                          isDocker
+                            ? 'bg-surface-container-low/50 border-outline-variant/20 text-secondary cursor-not-allowed'
+                            : 'bg-surface-container-low border-outline-variant/30'
+                        ]"
                       />
                     </div>
+                    <p v-if="isDocker" class="text-[10px] text-secondary opacity-50">Docker 环境下基础目录由环境变量 BASE_DIR 决定，不可修改</p>
                   </div>
                   <div class="col-span-1 md:col-span-2 space-y-2">
                     <label class="text-label-caps text-secondary opacity-60 text-[10px]">下载目录</label>

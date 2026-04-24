@@ -26,14 +26,14 @@
         class="text-current"
       />
       <!-- Downward speed accent (arrow head point) -->
-      <path 
+      <!-- <path 
         d="M17 14L17 20L14 17" 
         stroke="currentColor" 
         stroke-width="2.5" 
         stroke-linecap="round" 
         stroke-linejoin="round"
         class="text-current animate-bounce-slow"
-      />
+      /> -->
     </svg>
     
     <!-- Branding accent -->

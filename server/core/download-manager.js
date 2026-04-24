@@ -71,12 +71,17 @@ class DownloadManager {
           const userDataDir = settingsManager.getDataDir();
           task.tempDir = path.join(userDataDir, 'temp', task.id);
           task.progressFile = path.join(userDataDir, 'tasks', `${task.id}.json`);
-          // 如果 savePath 是绝对路径则直接使用，否则与用户设置的下载目录拼接
-          const userDownloadDir = settingsManager.getDownloadDir();
-          const baseDir = path.isAbsolute(task.savePath)
-            ? task.savePath
-            : path.join(userDownloadDir, task.savePath);
-          task.finalFile = path.join(baseDir, task.filename);
+          // 优先使用保存的 finalFile，如果没有则重新计算
+          if (progress.finalFile) {
+            task.finalFile = progress.finalFile;
+          } else {
+            // 如果 savePath 是绝对路径则直接使用，否则与用户设置的下载目录拼接
+            const userDownloadDir = settingsManager.getDownloadDir();
+            const baseDir = path.isAbsolute(task.savePath)
+              ? task.savePath
+              : path.join(userDownloadDir, task.savePath);
+            task.finalFile = path.join(baseDir, task.filename);
+          }
 
           // 确保临时目录存在
           await fs.ensureDir(task.tempDir);
@@ -294,6 +299,16 @@ class DownloadManager {
     // 清理临时文件（根据配置或强制清理）
     await task.cleanup(forceCleanTemp);
     logger.info('已处理临时文件清理, 任务ID:', id);
+
+    // 删除任务进度文件（json文件）
+    if (task.progressFile) {
+      try {
+        await fs.remove(task.progressFile);
+        logger.info('已删除任务进度文件, 任务ID:', id, '文件路径:', task.progressFile);
+      } catch (error) {
+        logger.warn('删除任务进度文件失败, 任务ID:', id, '错误:', error.message);
+      }
+    }
 
     // 从任务列表移除
     this.tasks.delete(id);

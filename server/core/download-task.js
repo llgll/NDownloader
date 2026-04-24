@@ -254,9 +254,10 @@ class DownloadTask extends EventEmitter {
           this.filename = this.extractFilenameFromUrl(this.url);
           logger.info('使用URL提取的文件名, 任务ID:', this.id, '文件名:', this.filename);
         }
-        // 状态设为 waiting，让后续重试机制处理
-        this.status = 'waiting';
+        // 状态设为 fetchFailed，前端需要显示获取文件信息失败
+        this.status = 'fetchFailed';
         this.error = `获取文件信息失败: ${error.message}`;
+        logger.info('任务状态设为 fetchFailed, 任务ID:', this.id);
       }
     }
 
@@ -373,7 +374,8 @@ class DownloadTask extends EventEmitter {
         chunks: this.chunks,
         createdAt: this.createdAt,
         hashValue: this.hashValue,
-        hashType: this.hashType
+        hashType: this.hashType,
+        finalFile: this.finalFile
       };
       await fs.writeJson(this.progressFile, progress);
       logger.debug('保存进度成功, 任务ID:', this.id, '状态:', this.status, '进度:', this.progress.toFixed(2) + '%');
